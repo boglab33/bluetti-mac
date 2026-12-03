@@ -82,11 +82,15 @@ struct MenuView: View {
         VStack(spacing: 8) {
             ForEach([Output.ac, .dc], id: \.self) { output in
                 if model.reading?.canSwitch.contains(output) ?? true {
-                    Toggle(isOn: binding(output)) {
+                    // Label on the left, switch on the right edge, like the rows above.
+                    HStack {
                         Text(output == .ac ? "AC output" : "DC / USB output")
+                        Spacer()
+                        Toggle(output == .ac ? "AC output" : "DC / USB output", isOn: binding(output))
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .disabled(model.reading == nil || !model.connected || model.busy)
                     }
-                    .toggleStyle(.switch)
-                    .disabled(model.reading == nil || !model.connected || model.busy)
                 }
             }
         }
