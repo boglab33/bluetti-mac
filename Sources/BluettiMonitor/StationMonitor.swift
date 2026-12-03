@@ -43,6 +43,8 @@ final class StationMonitor {
     private var failures = 0
     private var wake = false
     private var stopped = false
+    /// The sleep between polls; cancelled to wake the loop early.
+    private var sleeper: Task<Void, Never>?
 
     init(options: Options) {
         self.options = options
@@ -57,11 +59,13 @@ final class StationMonitor {
     func stop() {
         stopped = true
         loopTask?.cancel()
+        sleeper?.cancel()
         dropLink()
     }
 
     func refresh() {
         wake = true
+        sleeper?.cancel()
     }
 
     private func loop() async {
@@ -70,10 +74,17 @@ final class StationMonitor {
             _ = try? await queue.run { [weak self] in await self?.poll() }
             let interval = max(2, options.interval) * Double(min(1 + failures, 6))
             let deadline = max(started.addingTimeInterval(interval), Date().addingTimeInterval(0.5))
-            wake = false
-            while !wake && !stopped && !Task.isCancelled && Date() < deadline {
-                try? await Task.sleep(for: .milliseconds(200))
+            // One timer until the next poll (not a wake-up every 200 ms);
+            // refresh() and stop() cancel it. A little tolerance lets macOS
+            // batch the wake-up with others, which saves energy.
+            let delay = deadline.timeIntervalSinceNow
+            if !wake && !stopped && delay > 0 {
+                let sleep = Task { _ = try? await Task.sleep(for: .seconds(delay), tolerance: .milliseconds(250)) }
+                sleeper = sleep
+                await sleep.value
+                sleeper = nil
             }
+            wake = false
         }
     }
 

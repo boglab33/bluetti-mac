@@ -7,8 +7,16 @@ import SwiftUI
 
 private let ranges: [(Double, String)] = [(15 * 60, "15 min"), (3600, "1 h"), (24 * 3600, "24 h")]
 
+/// What the chart shows: the points inside the range ending at `end`.
+struct ChartData: Equatable {
+    var points: [HistoryPoint]
+    var end: Double
+    var range: Double
+}
+
 struct HistoryChartView: View {
-    @EnvironmentObject var model: AppModel
+    let data: ChartData
+    @Binding var range: Double
     @State private var hover: HistoryPoint?
 
     private struct Run: Identifiable {
@@ -17,10 +25,9 @@ struct HistoryChartView: View {
     }
 
     var body: some View {
-        let now = model.now.timeIntervalSince1970
-        let end = max(now, model.reading?.updated.timeIntervalSince1970 ?? 0)
-        let range = model.chartRange
-        let pts = model.history.points(range: range, now: end)
+        let end = data.end
+        let range = data.range
+        let pts = data.points
         let maxW = niceMax(pts.map { max($0.input, $0.output) }.max() ?? 0)
         // Split at gaps first, then thin out each run for drawing.
         let runs = historyRuns(pts).enumerated().map { i, run in
@@ -33,7 +40,7 @@ struct HistoryChartView: View {
                 legend("Out", .flowOrange)
                 legend("Battery", .flowBlue)
                 Spacer()
-                Picker("Range", selection: $model.chartRange) {
+                Picker("Range", selection: $range) {
                     ForEach(ranges.indices, id: \.self) { i in Text(ranges[i].1).tag(ranges[i].0) }
                 }
                 .pickerStyle(.segmented)

@@ -31,14 +31,24 @@ final class AppModel: ObservableObject {
     @Published private(set) var history = History()
     @Published private(set) var picture: NSImage?
     @Published private(set) var busy = false
-    /// Ticks every 5 s so "updated N s ago" and staleness stay current.
+    /// Ticks every 5 s while the menu is open, so "updated N s ago" and
+    /// staleness stay current. Nothing shows it while the menu is closed.
     @Published private(set) var now = Date()
+
+    /// Set by the menu window. Not published: the menu reads it, it does not
+    /// need to redraw for it.
+    var menuVisible = false {
+        didSet { if menuVisible && !oldValue { now = Date() } }
+    }
 
     private var monitor: StationMonitor?
     private var restartTask: Task<Void, Never>?
     private var ticker: Task<Void, Never>?
     private var ticks = 0
     private var keepMonitor = false
+    /// What `loadPicture` last loaded (custom file / photo setting / model),
+    /// so readings do not reload or re-download it every few seconds.
+    private var pictureKey: String?
 
     private init() {
         let d = UserDefaults.standard
@@ -60,9 +70,9 @@ final class AppModel: ObservableObject {
         loadPicture()
         ticker = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(for: .seconds(5), tolerance: .seconds(1))
                 guard let self else { return }
-                self.now = Date()
+                if self.menuVisible { self.now = Date() }
                 self.ticks += 1
                 if self.ticks % 60 == 0 { self.saveHistory() } // every 5 minutes
             }
@@ -83,20 +93,22 @@ final class AppModel: ObservableObject {
             keepConnected: keepConnected))
         monitor.onReading = { [weak self, weak monitor] reading in
             guard let self, let monitor, monitor === self.monitor else { return }
-            self.starting = false
-            self.connected = true
-            self.error = nil
+            // Assign only what changed: every assignment to a @Published
+            // property notifies the views, even with the same value.
+            if self.starting { self.starting = false }
+            if !self.connected { self.connected = true }
+            if self.error != nil { self.error = nil }
             self.reading = reading
-            self.history.setDevice(self.deviceID)
+            if self.history.device != self.deviceID { self.history.setDevice(self.deviceID) }
             self.history.add(t: reading.updated.timeIntervalSince1970, input: reading.totalIn,
                              output: reading.totalOut, soc: reading.soc ?? 0)
-            if self.picture == nil { self.loadPicture() }
+            self.loadPicture() // no-op unless the model became known
         }
         monitor.onError = { [weak self, weak monitor] message in
             guard let self, let monitor, monitor === self.monitor else { return }
-            self.starting = false
-            self.connected = false
-            self.error = message
+            if self.starting { self.starting = false }
+            if self.connected { self.connected = false }
+            if self.error != message { self.error = message }
         }
         // Remember the auto-detected station. The running monitor already
         // uses it, so this change does not restart it.
@@ -221,12 +233,16 @@ final class AppModel: ObservableObject {
     /// The user's own file, the official product photo (downloaded once,
     /// cached), or nil for the built-in symbol.
     func loadPicture() {
+        let model = self.model
+        // Called on every reading: do nothing unless something it depends on changed.
+        let key = "\(customImage)|\(downloadPhoto)|\(model)"
+        guard key != pictureKey else { return }
+        pictureKey = key
         if !customImage.isEmpty, let image = NSImage(contentsOfFile: customImage) {
             picture = image
             return
         }
-        picture = nil
-        let model = self.model
+        if picture != nil { picture = nil }
         guard downloadPhoto, !model.isEmpty, Photos.available(for: model) else { return }
         Task { @MainActor in
             let image = await Photos.photo(for: model)

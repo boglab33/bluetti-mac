@@ -16,23 +16,31 @@ struct BLEError: LocalizedError {
 @MainActor
 final class Waiter<T> {
     private var continuation: CheckedContinuation<T, Error>?
+    private var timeout: Task<Void, Never>?
 
-    func wait(timeout: Double, message: String) async throws -> T {
+    func wait(timeout seconds: Double, message: String) async throws -> T {
         try await withCheckedThrowingContinuation { c in
             continuation = c
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(timeout))
+            timeout = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                guard !Task.isCancelled else { return }
                 self?.fail(BLEError(message))
             }
         }
     }
 
+    // The timeout is cancelled as soon as the answer is in, instead of
+    // sleeping on for seconds after every request.
     func succeed(_ value: T) {
+        timeout?.cancel()
+        timeout = nil
         continuation?.resume(returning: value)
         continuation = nil
     }
 
     func fail(_ error: Error) {
+        timeout?.cancel()
+        timeout = nil
         continuation?.resume(throwing: error)
         continuation = nil
     }
