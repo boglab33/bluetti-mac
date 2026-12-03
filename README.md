@@ -24,6 +24,26 @@ Requires macOS 14 (Sonoma) or later.
 
 Development notes, protocol details, test checklist and current status: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
+## Install
+
+1. Download `BluettiMonitor-<version>.zip` from the
+   [latest release](https://github.com/boglab33/bluetti-mac/releases/latest) and unzip it.
+   The app runs on Apple silicon and Intel Macs.
+2. Move **Bluetti Monitor.app** to `/Applications`.
+3. Open it. The release is not signed with an Apple Developer ID yet, so macOS refuses to open
+   it the first time ("Apple could not verify…"). Click *Done*, then open
+   **System Settings → Privacy & Security**, scroll down to *"Bluetti Monitor" was blocked* and
+   click **Open Anyway**. Or, in Terminal:
+
+   ```bash
+   xattr -dr com.apple.quarantine "/Applications/Bluetti Monitor.app"
+   ```
+
+4. Allow Bluetooth access when macOS asks. The app has no Dock icon, only the menu bar item.
+   Turn on *Launch at login* in its settings if you want it to start with the Mac.
+
+Close the BLUETTI phone app first: the station accepts only one Bluetooth connection at a time.
+
 ## Build and run
 
 You need Xcode or the Command Line Tools (`xcode-select --install`).
@@ -44,8 +64,9 @@ SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=nota
 ```
 
 (`NOTARY_PROFILE` is a keychain profile created with `xcrun notarytool store-credentials`.)
-For an unsigned build: right-click the app → *Open*, or
-`xattr -dr com.apple.quarantine "Bluetti Monitor.app"`.
+For an unsigned build see step 3 of [Install](#install) (on macOS 15 and later, right-click →
+*Open* no longer bypasses Gatekeeper). `UNIVERSAL=1` builds for Apple silicon and Intel; release
+zips are built that way.
 
 ## How it works
 

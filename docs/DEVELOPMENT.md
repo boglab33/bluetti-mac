@@ -10,14 +10,14 @@ Read this together with the [README](../README.md).
 
 | Part | State |
 |---|---|
-| `BluettiCore` (protocol, register maps, reading, ETA, history) | Builds and passes 7 test cases on Linux (Swift 6.2, Docker `swift:6.2-noble`). Expected values come from the GNOME extension, which works against a real AC200PL. |
-| `BluettiMonitor` (macOS app: CoreBluetooth, SwiftUI, Charts) | **Written on Linux, never compiled on macOS.** Only a syntax check (`swiftc -parse`) passed. Expect a few compile errors and some behaviour to tune. |
-| `scripts/build-app.sh` | Not run yet (needs macOS). |
+| `BluettiCore` (protocol, register maps, reading, ETA, history) | Builds and passes 7 test cases on Linux (Swift 6.2, Docker `swift:6.2-noble`) and on macOS (Swift 6.4.2). Expected values come from the GNOME extension, which works against a real AC200PL. |
+| `BluettiMonitor` (macOS app: CoreBluetooth, SwiftUI, Charts) | Builds on macOS (Xcode, Swift 6.4.2) with no errors or warnings, no code changes were needed. |
+| `scripts/build-app.sh` | Works, including `UNIVERSAL=1` (arm64 + x86_64). v1.0 was released from it (ad-hoc signed, not notarized). |
 | CI workflow (`.github/workflows/build.yml`) | Not in the repository yet: the GitHub token used for the first push lacked the `workflow` scope. Content is in section 9. |
-| Real-device test on macOS | Not done. |
+| Real-device test on macOS | Partly done with an AC200PL: auto-detect, Bluetooth permission, menu bar text, power-flow diagram, history chart and AC mode work. The rest of the checklist in section 7 (output switching, out-of-range recovery, *Stay connected* off, launch at login, dark mode) is not checked yet. |
 
-**First job on a Mac:** build, fix compile errors, run against the station, go through the
-checklist in section 7.
+**Next:** go through the rest of the checklist in section 7, add the CI workflow, then consider
+a Developer ID signature (section 8).
 
 ## 2. Related project
 
