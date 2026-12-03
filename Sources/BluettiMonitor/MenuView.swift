@@ -18,12 +18,14 @@ struct MenuBarLabel: View {
 struct MenuView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.openSettings) private var openSettings
+    /// The menu window stays alive while closed; animate only while it is open.
+    @State private var visible = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
             Divider()
-            PowerFlowView(reading: model.reading, stale: model.isStale)
+            PowerFlowView(reading: model.reading, stale: model.isStale, animate: visible)
             HistoryChartView()
             if let mode = model.reading?.acMode {
                 row("AC mode", acModeNames[mode] ?? mode)
@@ -44,6 +46,7 @@ struct MenuView: View {
         }
         .padding(14)
         .frame(width: 380)
+        .windowVisible($visible)
     }
 
     private var header: some View {

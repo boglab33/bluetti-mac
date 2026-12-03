@@ -49,9 +49,11 @@ private func speed(_ watts: Double) -> Double {
 struct PowerFlowView: View {
     let reading: Reading?
     let stale: Bool
+    /// False while the menu is closed: no frames are drawn for nobody.
+    var animate = true
 
     private var moving: Bool {
-        guard let r = reading, !stale else { return false }
+        guard animate, let r = reading, !stale else { return false }
         if case .toFull = r.eta { return true }
         return [r.acIn, r.dcIn, r.acOut, r.dcOut].contains { ($0 ?? 0) > 0 }
     }
