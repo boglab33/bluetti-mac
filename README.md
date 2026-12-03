@@ -1,8 +1,29 @@
 # Bluetti Monitor for macOS
 
-A menu bar app for a Bluetti power station. It talks to the station directly over Bluetooth LE
-(CoreBluetooth). No cloud, no account, no extra services. The macOS sibling of the
+See your Bluetti power station from the Mac menu bar: how full the battery is, how much power
+comes in (grid, solar) and goes out (AC sockets, DC/USB), how long until it is full or empty, and
+switch the outputs on or off. The app talks to the station directly over Bluetooth LE, like the
+BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibling of the
 [GNOME Shell extension](https://github.com/boglab33/bluetti-gnome).
+
+**[Download the latest release](https://github.com/boglab33/bluetti-mac/releases/latest)** ·
+[Install](#install)
+
+<p align="center">
+  <img src="docs/screenshots/menu-bar.png" width="181" alt="Menu bar item: battery icon, 100 %, +382 W in, −388 W out"><br>
+  <em>In the menu bar: battery level, total power in and out</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/menu.png" width="380" alt="Menu: power-flow diagram with grid input, AC and DC/USB output around the battery ring at 100 %, history chart, AC mode and output switches">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/settings.png" width="380" alt="Settings: selected power station, Bluetooth scan, update interval, stay connected, menu bar, picture, launch at login">
+  <br>
+  <em>Left: click the menu bar item. Here the station passes grid power straight through to the AC
+  sockets while the battery stays full. Right: settings.</em>
+</p>
+
+## What it does
 
 - **Menu bar**: battery icon, `90%  +1797 −546 W` (total input / total output).
 - **Menu**: an animated power-flow diagram (solar/DC and grid in, the battery ring with time to

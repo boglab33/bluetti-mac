@@ -259,7 +259,6 @@ jobs:
 - Low-battery / input-lost notifications (UserNotifications).
 - A desktop / Notification Center widget (WidgetKit; needs an app group to share state).
 - Localisation (Ukrainian first).
-- Real screenshots for the README.
 
 ## 11. Conventions
 
