@@ -1,0 +1,279 @@
+// App state: settings, the station monitor, the latest reading and the history.
+
+import AppKit
+import BluettiCore
+import Combine
+import Foundation
+import ServiceManagement
+
+@MainActor
+final class AppModel: ObservableObject {
+    static let shared = AppModel()
+
+    // MARK: Settings (UserDefaults)
+
+    @Published var deviceID: String { didSet { save("deviceID", deviceID); scheduleRestart() } }
+    @Published var deviceModel: String { didSet { save("deviceModel", deviceModel); scheduleRestart() } }
+    @Published var deviceName: String { didSet { save("deviceName", deviceName) } }
+    @Published var interval: Double { didSet { save("interval", interval); scheduleRestart() } }
+    @Published var keepConnected: Bool { didSet { save("keepConnected", keepConnected); scheduleRestart() } }
+    @Published var showPower: Bool { didSet { save("showPower", showPower) } }
+    @Published var downloadPhoto: Bool { didSet { save("downloadPhoto", downloadPhoto); loadPicture() } }
+    @Published var customImage: String { didSet { save("customImage", customImage); loadPicture() } }
+    @Published var chartRange: Double { didSet { save("chartRange", chartRange) } }
+
+    // MARK: State
+
+    @Published private(set) var reading: Reading?
+    @Published private(set) var connected = false
+    @Published private(set) var error: String?
+    @Published private(set) var starting = true
+    @Published private(set) var history = History()
+    @Published private(set) var picture: NSImage?
+    @Published private(set) var busy = false
+    /// Ticks every 5 s so "updated N s ago" and staleness stay current.
+    @Published private(set) var now = Date()
+
+    private var monitor: StationMonitor?
+    private var restartTask: Task<Void, Never>?
+    private var ticker: Task<Void, Never>?
+    private var ticks = 0
+    private var keepMonitor = false
+
+    private init() {
+        let d = UserDefaults.standard
+        d.register(defaults: ["interval": 3.0, "keepConnected": true, "showPower": true,
+                              "downloadPhoto": false, "chartRange": 3600.0])
+        deviceID = d.string(forKey: "deviceID") ?? ""
+        deviceModel = d.string(forKey: "deviceModel") ?? ""
+        deviceName = d.string(forKey: "deviceName") ?? ""
+        interval = d.double(forKey: "interval")
+        keepConnected = d.bool(forKey: "keepConnected")
+        showPower = d.bool(forKey: "showPower")
+        downloadPhoto = d.bool(forKey: "downloadPhoto")
+        customImage = d.string(forKey: "customImage") ?? ""
+        chartRange = d.double(forKey: "chartRange")
+
+        loadHistory()
+        history.setDevice(deviceID)
+        startMonitor()
+        loadPicture()
+        ticker = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard let self else { return }
+                self.now = Date()
+                self.ticks += 1
+                if self.ticks % 60 == 0 { self.saveHistory() } // every 5 minutes
+            }
+        }
+    }
+
+    private func save(_ key: String, _ value: Any) {
+        UserDefaults.standard.set(value, forKey: key)
+    }
+
+    // MARK: Monitor
+
+    private func startMonitor() {
+        let monitor = StationMonitor(options: .init(
+            deviceID: UUID(uuidString: deviceID),
+            model: deviceModel.isEmpty ? nil : deviceModel,
+            interval: interval,
+            keepConnected: keepConnected))
+        monitor.onReading = { [weak self, weak monitor] reading in
+            guard let self, let monitor, monitor === self.monitor else { return }
+            self.starting = false
+            self.connected = true
+            self.error = nil
+            self.reading = reading
+            self.history.setDevice(self.deviceID)
+            self.history.add(t: reading.updated.timeIntervalSince1970, input: reading.totalIn,
+                             output: reading.totalOut, soc: reading.soc ?? 0)
+            if self.picture == nil { self.loadPicture() }
+        }
+        monitor.onError = { [weak self, weak monitor] message in
+            guard let self, let monitor, monitor === self.monitor else { return }
+            self.starting = false
+            self.connected = false
+            self.error = message
+        }
+        // Remember the auto-detected station. The running monitor already
+        // uses it, so this change does not restart it.
+        monitor.onFound = { [weak self] id, model, name in
+            guard let self else { return }
+            self.keepMonitor = true
+            self.deviceName = name
+            self.deviceModel = model
+            self.deviceID = id.uuidString
+            self.keepMonitor = false
+            self.loadPicture()
+        }
+        self.monitor = monitor
+        starting = true
+        monitor.start()
+    }
+
+    /// Several settings usually change together (id + model), so debounce.
+    private func scheduleRestart() {
+        guard !keepMonitor else { return }
+        restartTask?.cancel()
+        restartTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self, !Task.isCancelled else { return }
+            self.monitor?.stop()
+            self.monitor = nil
+            self.reading = nil
+            self.connected = false
+            self.error = nil
+            self.startMonitor()
+            self.loadPicture()
+        }
+    }
+
+    func refresh() {
+        monitor?.refresh()
+    }
+
+    func forgetStation() {
+        deviceName = ""
+        deviceModel = ""
+        deviceID = ""
+    }
+
+    func use(_ station: FoundStation) {
+        deviceName = station.name
+        deviceModel = station.model
+        deviceID = station.id.uuidString
+    }
+
+    func setOutput(_ output: Output, on: Bool) {
+        guard let monitor, !busy else { return }
+        busy = true
+        Task { @MainActor in
+            defer { busy = false }
+            let name = output == .ac ? "AC" : "DC / USB"
+            do {
+                let ok = try await monitor.setOutput(output, on: on)
+                if !ok { showAlert("The power station did not confirm switching \(name) \(on ? "on" : "off").") }
+            } catch {
+                showAlert("Could not switch the \(name) output: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func showAlert(_ text: String) {
+        let alert = NSAlert()
+        alert.messageText = "Bluetti Monitor"
+        alert.informativeText = text
+        alert.runModal()
+    }
+
+    // MARK: Derived state
+
+    var model: String { reading?.model ?? (deviceModel.isEmpty ? "" : deviceModel) }
+
+    var isStale: Bool {
+        guard let reading, connected else { return true }
+        return now.timeIntervalSince(reading.updated) > max(30, interval * 5)
+    }
+
+    var status: String {
+        if starting && reading == nil { return "Connecting…" }
+        let age = reading.map { formatAge(now.timeIntervalSince($0.updated)) }
+        if !connected {
+            let base = error ?? "Not connected"
+            return age.map { "\(base) · last data \($0)" } ?? base
+        }
+        return "Updated \(age ?? "—")"
+    }
+
+    private func formatAge(_ s: TimeInterval) -> String {
+        if s < 60 { return "\(max(0, Int(s.rounded()))) s ago" }
+        if s < 3600 { return "\(Int((s / 60).rounded())) min ago" }
+        return "\(Int((s / 3600).rounded())) h ago"
+    }
+
+    /// SF Symbol for the menu bar.
+    var batterySymbol: String {
+        guard let soc = reading?.soc else { return "battery.0percent" }
+        if case .toFull = reading?.eta { return "battery.100percent.bolt" }
+        switch soc {
+        case 88...: return "battery.100percent"
+        case 63..<88: return "battery.75percent"
+        case 38..<63: return "battery.50percent"
+        case 13..<38: return "battery.25percent"
+        default: return "battery.0percent"
+        }
+    }
+
+    var menuBarText: String {
+        guard let r = reading, let soc = r.soc else { return "—" }
+        var text = "\(Int(soc))%"
+        if showPower && (r.totalIn > 0 || r.totalOut > 0) {
+            text += "  +\(Int(r.totalIn.rounded())) −\(Int(r.totalOut.rounded())) W"
+        }
+        return text
+    }
+
+    // MARK: Picture
+
+    /// The user's own file, the official product photo (downloaded once,
+    /// cached), or nil for the built-in symbol.
+    func loadPicture() {
+        if !customImage.isEmpty, let image = NSImage(contentsOfFile: customImage) {
+            picture = image
+            return
+        }
+        picture = nil
+        let model = self.model
+        guard downloadPhoto, !model.isEmpty, Photos.available(for: model) else { return }
+        Task { @MainActor in
+            let image = await Photos.photo(for: model)
+            if self.model == model && self.downloadPhoto && self.customImage.isEmpty { picture = image }
+        }
+    }
+
+    // MARK: History file
+
+    private var historyURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("BluettiMonitor/history.json")
+    }
+
+    private func loadHistory() {
+        guard let data = try? Data(contentsOf: historyURL),
+              var loaded = try? JSONDecoder().decode(History.self, from: data) else { return }
+        loaded.trim(now: Date().timeIntervalSince1970)
+        history = loaded
+    }
+
+    func saveHistory() {
+        let url = historyURL
+        guard let data = try? JSONEncoder().encode(history) else { return }
+        Task.detached(priority: .utility) {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    func saveHistoryNow() {
+        guard let data = try? JSONEncoder().encode(history) else { return }
+        try? FileManager.default.createDirectory(at: historyURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: historyURL, options: .atomic)
+    }
+
+    // MARK: Launch at login
+
+    var launchAtLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            do {
+                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                showAlert("Could not change “Launch at login”: \(error.localizedDescription)")
+            }
+            objectWillChange.send()
+        }
+    }
+}

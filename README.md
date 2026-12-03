@@ -1,0 +1,89 @@
+# Bluetti Monitor for macOS
+
+A menu bar app for a Bluetti power station. It talks to the station directly over Bluetooth LE
+(CoreBluetooth). No cloud, no account, no extra services. The macOS sibling of the
+[GNOME Shell extension](https://github.com/boglab33/bluetti-gnome).
+
+- **Menu bar**: battery icon, `90%  +1797 −546 W` (total input / total output).
+- **Menu**: an animated power-flow diagram (solar/DC and grid in, the battery ring with time to
+  full/empty, DC/USB and AC out; dots run faster with more power), a history chart of input,
+  output and battery level (15 min / 1 h / 24 h, hover for values), AC mode, and AC and DC/USB
+  output switches. USB ports follow DC. Turning an output off asks for confirmation first.
+- **Settings**: pick the station from a Bluetooth scan (otherwise the first one found is used),
+  update interval (default 3 s), stay connected or connect per reading, power in the menu bar,
+  picture (built-in symbol, the official product photo, or your own), launch at login.
+- **History**: every reading for the last hour and one-minute averages for 24 hours, kept in
+  `~/Library/Application Support/BluettiMonitor/history.json`.
+
+Works with Bluetti models without BLE encryption (AC200PL, AC200M, AC300, AC500, EB3A, EP500 and
+others; register maps for all 29 models in [bluetti-bt-lib](https://pypi.org/project/bluetti-bt-lib/)
+are included). Some newer models encrypt Bluetooth (e.g. AC180, AC70) and are not supported yet.
+Unofficial, not affiliated with BLUETTI.
+
+Requires macOS 14 (Sonoma) or later.
+
+## Build and run
+
+You need Xcode or the Command Line Tools (`xcode-select --install`).
+
+```bash
+scripts/build-app.sh
+open "build/Bluetti Monitor.app"
+```
+
+On first start macOS asks for Bluetooth access; allow it. The app has no Dock icon, only the
+menu bar item. Move the app to `/Applications` and turn on *Launch at login* in its settings.
+
+The ad-hoc signed build runs on the Mac that built it. A build downloaded from elsewhere is
+blocked by Gatekeeper unless it is signed with a Developer ID and notarized:
+
+```bash
+SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=notary scripts/build-app.sh
+```
+
+(`NOTARY_PROFILE` is a keychain profile created with `xcrun notarytool store-credentials`.)
+For an unsigned build: right-click the app → *Open*, or
+`xattr -dr com.apple.quarantine "Bluetti Monitor.app"`.
+
+## How it works
+
+```
+Sources/BluettiCore/          Foundation only; builds and tests on Linux too
+  Protocol.swift              Modbus framing (CRC16), register grouping, field parsing
+  Devices.swift               register maps, generated from bluetti-bt-lib (tools/gen_devices.py)
+  Station.swift               reading, time-to-full/empty estimate, formatting
+  History.swift               history store for the chart
+Sources/BluettiMonitor/       the macOS app
+  Bluetooth.swift             CoreBluetooth: scan, connect, GATT notify/write
+  StationMonitor.swift        polling loop, output switching
+  AppModel.swift              settings, state, history file, login item
+  MenuView.swift              menu bar window
+  PowerFlowView.swift         animated power-flow diagram (Canvas)
+  HistoryChartView.swift      history chart (Swift Charts)
+  SettingsView.swift          settings window
+  Photos.swift                optional product photo download
+```
+
+Each reading is three Modbus "read registers" requests over the station's GATT service `FF00`.
+The station accepts **one BLE connection at a time**. With *Stay connected* on (the default), the
+BLUETTI phone app cannot connect. Turn it off, or raise the interval, if you need the app.
+
+macOS does not show Bluetooth MAC addresses to apps; the station is remembered by the identifier
+CoreBluetooth assigns to it on this Mac.
+
+Tests (protocol, parsing, estimate, history), on macOS or Linux:
+
+```bash
+swift test
+```
+
+Regenerate the register maps after upgrading bluetti-bt-lib:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install bluetti-bt-lib
+.venv/bin/python tools/gen_devices.py
+```
+
+## License
+
+GPL-2.0-or-later. The register maps come from bluetti-bt-lib (MIT, notice in `Devices.swift`).
