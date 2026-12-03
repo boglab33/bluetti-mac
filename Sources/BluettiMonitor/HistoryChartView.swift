@@ -68,6 +68,23 @@ struct HistoryChartView: View {
 
     private func date(_ t: Double) -> Date { Date(timeIntervalSince1970: t) }
 
+    /// Time axis marks on round local times (every 5 min / 15 min / 6 h),
+    /// kept away from both edges so their labels are never cut off. Automatic
+    /// marks put "14:13"-style labels anywhere, including at the very edge.
+    private func timeTicks(from: Double, to: Double) -> [Date] {
+        let range = to - from
+        let step: Double = range <= 15 * 60 ? 5 * 60 : range <= 3600 ? 15 * 60 : 6 * 3600
+        let offset = Double(TimeZone.current.secondsFromGMT(for: date(to)))
+        let margin = range * 0.08
+        var t = ((from + margin + offset) / step).rounded(.up) * step - offset
+        var ticks: [Date] = []
+        while t <= to - margin {
+            ticks.append(date(t))
+            t += step
+        }
+        return ticks
+    }
+
     private func chart(runs: [Run], maxW: Double, from: Double, to: Double) -> some View {
         Chart {
             ForEach(runs) { run in
@@ -110,9 +127,10 @@ struct HistoryChartView: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+            AxisMarks(values: timeTicks(from: from, to: to)) { _ in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
-                AxisValueLabel(format: .dateTime.hour().minute())
+                // Centered under its grid line, so the 8 % edge margin always fits it.
+                AxisValueLabel(format: .dateTime.hour().minute(), anchor: .top)
             }
         }
         .chartOverlay { proxy in
