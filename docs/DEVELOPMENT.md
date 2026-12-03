@@ -1,0 +1,270 @@
+# Development notes and handoff
+
+Everything needed to continue work on Bluetti Monitor for macOS: what is done and verified, what
+is not, how the station protocol works, what went wrong in the GNOME version and how it was
+fixed, where the macOS code is most likely to need fixes, and how to test and release.
+
+Read this together with the [README](../README.md).
+
+## 1. Status
+
+| Part | State |
+|---|---|
+| `BluettiCore` (protocol, register maps, reading, ETA, history) | Builds and passes 7 test cases on Linux (Swift 6.2, Docker `swift:6.2-noble`). Expected values come from the GNOME extension, which works against a real AC200PL. |
+| `BluettiMonitor` (macOS app: CoreBluetooth, SwiftUI, Charts) | **Written on Linux, never compiled on macOS.** Only a syntax check (`swiftc -parse`) passed. Expect a few compile errors and some behaviour to tune. |
+| `scripts/build-app.sh` | Not run yet (needs macOS). |
+| CI workflow (`.github/workflows/build.yml`) | Not in the repository yet: the GitHub token used for the first push lacked the `workflow` scope. Content is in section 9. |
+| Real-device test on macOS | Not done. |
+
+**First job on a Mac:** build, fix compile errors, run against the station, go through the
+checklist in section 7.
+
+## 2. Related project
+
+The GNOME Shell extension [boglab33/bluetti-gnome](https://github.com/boglab33/bluetti-gnome)
+(also on extensions.gnome.org as *Bluetti Monitor*) is the reference implementation. This app
+is a port of it; when in doubt, its behaviour is the specification:
+
+| GNOME (`extension/<uuid>/`) | macOS (`Sources/`) |
+|---|---|
+| `lib/protocol.js` | `BluettiCore/Protocol.swift` |
+| `lib/devices.js` | `BluettiCore/Devices.swift` |
+| `lib/station.js` (`computeEta`, `StationMonitor`) | `BluettiCore/Station.swift`, `BluettiMonitor/StationMonitor.swift` |
+| `lib/history.js` | `BluettiCore/History.swift` |
+| `lib/bluez.js` (BlueZ D-Bus) | `BluettiMonitor/Bluetooth.swift` (CoreBluetooth) |
+| `lib/flow.js` (Cairo) | `BluettiMonitor/PowerFlowView.swift` (Canvas) |
+| `lib/chart.js` (Cairo) | `BluettiMonitor/HistoryChartView.swift` (Swift Charts) |
+| `lib/photos.js` | `BluettiMonitor/Photos.swift` |
+| `extension.js` | `BluettiMonitor/MenuView.swift`, `AppModel.swift` |
+| `prefs.js` + GSettings schema | `BluettiMonitor/SettingsView.swift` + `UserDefaults` |
+
+Both use the same register maps (generated from bluetti-bt-lib 0.1.8), colours, layout numbers,
+thresholds and texts.
+
+## 3. Bluetti BLE protocol
+
+Unencrypted Bluetti stations speak **Modbus RTU over a GATT service**:
+
+- Service `0000FF00-0000-1000-8000-00805F9B34FB` (`FF00`)
+- Notify characteristic `FF01`: responses arrive here, possibly split over several notifications
+- Write characteristic `FF02`: requests go here
+
+Frames (`Command` in `Protocol.swift`):
+
+```
+Request:  01 fn addrHi addrLo valHi valLo crcLo crcHi
+  fn 03 = read `val` registers starting at `addr`
+  fn 06 = write `val` to register `addr`
+Response: read  -> 01 03 byteCount data... crcLo crcHi      (2*count + 5 bytes)
+          write -> echo of the request                       (8 bytes)
+          error -> 01 (fn|80) code crcLo crcHi               (5 bytes)
+CRC: CRC-16/MODBUS (init 0xFFFF, poly 0xA001 reflected), little endian
+```
+
+Known-good frames (tested in `ProtocolTests`):
+
+| Command | Bytes |
+|---|---|
+| read 36, count 8 | `01 03 00 24 00 08 04 07` |
+| read 3007, count 2 | `01 03 0B BF 00 02 F7 CB` |
+| write 3008 = 1 (DC on) | `01 06 0B C0 00 01 4A 12` |
+
+Registers are 16-bit big endian. AC200PL (protocol V1) fields the app uses:
+
+| Register | Field | Meaning |
+|---|---|---|
+| 36 | `dc_input_power` | solar / car input, W |
+| 37 | `ac_input_power` | grid input, W |
+| 38 | `ac_output_power` | W |
+| 39 | `dc_output_power` | 12 V + USB, W |
+| 43 | `total_battery_percent` | 0–100 |
+| 70 | `ac_output_mode` | enum `OutputMode`: STOP, INVERTER_OUTPUT, BYPASS_OUTPUT_C/D (grid passthrough), LOAD_MATCHING |
+| 3007 | `ctrl_ac` | AC output on/off (read and write, 0/1) |
+| 3008 | `ctrl_dc` | DC output on/off (read and write, 0/1). **USB follows DC; there is no separate USB switch.** |
+
+`planReads` merges these into three requests: `[36, 8]`, `[70, 1]`, `[3007, 2]`. V2 models use
+other addresses (e.g. AC180: `[102, 1]`, `[140, 7]`, `[2011, 2]`); `Devices.swift` has all 29.
+
+**One connection at a time.** The station accepts a single BLE central. While the app (or the
+GNOME extension on another computer, or the BLUETTI phone app) is connected, nothing else can
+connect. *Stay connected* (default on) keeps the link between readings; off, it connects for each
+reading.
+
+**Encryption.** Some newer V2 firmware encrypts the BLE traffic (handshake + AES). The station
+advertises it in its manufacturer data: `"BLUETTI"` = plain, `"BLUETTE"` / `"BLUETTF"` =
+encrypted. CoreBluetooth puts the 2-byte company id in front of that data, so
+`isEncrypted(manufacturerData:)` searches for the marker instead of checking a prefix.
+Encrypted stations are refused with a clear message. Supporting them would mean porting the
+handshake from bluetti-bt-lib (see section 10).
+
+**Names.** BLE names are model + serial, e.g. `AC200PL2425000061395`; `modelFromName` uses the
+regex from bluetti-bt-lib. macOS never exposes the BLE MAC address, so the selected station is
+stored as the `CBPeripheral.identifier` UUID, which is specific to this Mac.
+
+## 4. Runtime design (macOS)
+
+- Everything that touches CoreBluetooth or UI state is `@MainActor`. `CBCentralManager` is created
+  with `queue: .main`, delegate methods are `nonisolated` and hop in with
+  `MainActor.assumeIsolated`.
+- `BLECentral.shared` owns the one `CBCentralManager`: `ready()` (waits for powered-on, explains
+  off/unauthorized), `scan(seconds:stop:)` (several scans may run at once, they share one
+  CoreBluetooth scan), `knownPeripheral(_:)` (`retrievePeripherals`, no scan needed), `connect`,
+  `disconnect`.
+- `BLELink` is one GATT session: connect → discover `FF00` → discover `FF01`/`FF02` → enable
+  notify → ready. `request(_:)` writes one command (with response if the characteristic supports
+  it), collects notifications until `Command.expectedSize` bytes are in, then validates with
+  `Command.payload(of:)`. One request at a time; 5 s timeout.
+- `Waiter<T>` wraps a checked continuation with a timeout; late callbacks after a timeout are
+  ignored.
+- `StationMonitor` runs the polling loop: fixed period (`interval`, default 3 s, measured from the
+  start of each poll), exponential-ish backoff on failures (interval × min(1 + failures, 6)),
+  `refresh()` wakes it early. Polls and output switches share a `SerialQueue`, so a switch never
+  interleaves with a read.
+- Auto-detect: with no saved station, the first station found in a scan is used and reported via
+  `onFound`; `AppModel` stores it **without** restarting the monitor (`keepMonitor` flag).
+  Changing station, model, interval or *Stay connected* restarts the monitor (debounced 300 ms).
+- `AppModel` publishes `reading`, `connected`, `error`, `history`, `picture`, `now` (ticks every
+  5 s for "updated N s ago"). History is saved every 5 minutes and on quit.
+- Output switch: write `ctrl_ac`/`ctrl_dc`, wait 1 s, read again, report whether the station
+  confirms. Turning an output **off** always asks first (NSAlert).
+
+## 5. Lessons from the GNOME version (do not reintroduce)
+
+1. **A stopped monitor must not keep or cut the link.** In GNOME, restarting after auto-detect
+   let the old monitor's late `Disconnect` cut the new monitor's connection ("Connection lost").
+   Here: `poll()` drops the link if the monitor was stopped while connecting, and auto-detect does
+   not restart the monitor at all.
+2. **One request at a time, and wait for the previous write.** BlueZ failed with `InProgress`
+   when the next write started before the previous `WriteValue` returned. CoreBluetooth queues
+   writes, but `BLELink` still allows only one request in flight.
+3. **Fixed polling period**, not "sleep N seconds after each poll", otherwise the effective
+   interval is N + read time (~1 s per reading).
+4. **ETA thresholds.** Without them the estimate showed "341 h" at 100 % during grid
+   passthrough. Rules (`Reading.eta`): `charged` if SoC ≥ 100 and input > 0; to full only if net
+   power > +30 W; to empty only if net < −30 W; nothing above 99 h.
+5. **History gaps.** When the station was out of range, a straight line across the gap looked
+   like real data. `historyRuns` splits at gaps larger than max(90 s, 3 × median spacing).
+6. **Switch feedback loops.** In GNOME, setting a switch from code fired the "toggled" handler
+   and could send a write. The SwiftUI `Binding` setter only runs on user action, but keep it
+   that way (do not write to the station from `onChange`).
+7. **Error text.** Show short messages (e.g. "Not Connected"), keep details in the log.
+8. **Photos.** Two shop photos (AC500, AC60P) are JPEGs on white; `clearBackground` flood-fills
+   the white from the borders. The download is **off by default** (it contacts bluettipower.com);
+   the fallback is an SF Symbol.
+
+## 6. Where compile or runtime fixes are most likely
+
+Written without a Mac, so check these first:
+
+- **Concurrency diagnostics** (depends on Xcode version): `nonisolated` delegate methods +
+  `MainActor.assumeIsolated` in `Bluetooth.swift`; `Waiter` continuation; `SerialQueue`;
+  `AppModel.shared` / `@StateObject`. The package uses Swift tools 5.9 (Swift 5 language mode), so
+  most issues should be warnings. Fix real errors, do not switch to Swift 6 mode now.
+- **Swift Charts** in `HistoryChartView.swift`: `AreaMark(x:y:series:stacking:)` with
+  `.unstacked` (areas must not stack), `AxisMarks(values:)` with `[Double]`, `chartOverlay` +
+  `proxy.plotFrame` (macOS 14) for hover.
+- **Canvas** in `PowerFlowView.swift`: arc direction (`addArc(... clockwise: false)` should draw
+  the ring clockwise through the top, with the gap at the bottom; flip if it is upside down),
+  `context.resolve(Image(systemName:))` sizing, text anchors.
+- **SF Symbol names**: `sun.max.fill`, `powerplug.fill`, `cable.connector`,
+  `poweroutlet.type.f.fill`, `bolt.batteryblock.fill`, `battery.0percent` … `battery.100percent`,
+  `battery.100percent.bolt`. A wrong name silently draws nothing; swap for an existing one.
+- **MenuBarExtra (.window)**: label with `HStack { Image; Text }`; `openSettings()` from the menu
+  window in an `LSUIElement` app (the settings window may open behind other windows; we call
+  `NSApp.activate` first); NSAlert from the menu window (the menu window may close when the alert
+  opens; the switch must then still show the real state after the next reading).
+- **Bluetooth permission (TCC)**: needs `NSBluetoothAlwaysUsageDescription` in Info.plist, which
+  only exists in the `.app` bundle. Running the bare executable from `swift run` will crash or be
+  denied; always test the bundle from `scripts/build-app.sh`. Ad-hoc re-signing can make macOS ask
+  again.
+- **SMAppService** (*Launch at login*) works best when the app is in `/Applications`.
+- **`scripts/build-app.sh`** uses `sips`, `iconutil`, `codesign`, `ditto`, `defaults` (all
+  built into macOS). `UNIVERSAL=1` needs full Xcode.
+
+## 7. Test checklist (real station)
+
+Close the BLUETTI phone app and make sure no other computer holds the connection (the GNOME
+extension keeps it while *Stay connected* is on).
+
+1. `swift test` passes.
+2. `scripts/build-app.sh` builds; `open "build/Bluetti Monitor.app"`; macOS asks for Bluetooth;
+   allow.
+3. Menu bar shows the battery symbol and `NN%  +in −out W` within ~15 s. Compare with the BLUETTI
+   app or the station's display.
+4. Menu: model name, "Updated N s ago" counting, diagram values match the station; dots move on
+   active lines; inactive nodes grey; ring colour and percentage; time to full/empty or "Full".
+5. Chart fills over a few minutes; hover shows values; 15 min / 1 h / 24 h switch and are
+   remembered after restart.
+6. Settings: Scan lists the station with signal strength; Use / Forget work; with nothing selected
+   the first station is picked automatically and remembered.
+7. Interval change takes effect; *Stay connected* off → the BLUETTI app can connect between
+   readings.
+8. Walk out of range or switch the station off: status shows the error and "last data …", the
+   diagram dims, the chart shows a gap; coming back reconnects by itself.
+9. Output switches: turning **on** works without a prompt; turning **off** asks first; after
+   Cancel the switch shows the real state. Only test with outputs where losing power is harmless.
+10. Quit and reopen: history is still there. *Launch at login* survives a re-login.
+11. Light and dark mode both readable.
+
+## 8. Releasing
+
+- **GitHub release**: build with `scripts/build-app.sh`, attach `build/BluettiMonitor-<version>.zip`
+  (`gh release create v1.0 build/BluettiMonitor-1.0.zip`).
+- Unsigned or ad-hoc builds are blocked by Gatekeeper on other Macs (right-click → Open, or
+  `xattr -dr com.apple.quarantine`). For a smooth install: Apple Developer Program ($99/year),
+  *Developer ID Application* certificate, then
+  `SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE=… scripts/build-app.sh`
+  (hardened runtime is on; no extra entitlements needed outside the sandbox).
+- Version: `CFBundleShortVersionString` / `CFBundleVersion` in `Resources/Info.plist`.
+- Optional later: a Homebrew cask pointing at the release zip.
+
+## 9. CI workflow (to add)
+
+Pushing workflow files needs a token with the `workflow` scope
+(`gh auth refresh -h github.com -s workflow`). Then add `.github/workflows/build.yml`:
+
+```yaml
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core-linux:
+    runs-on: ubuntu-latest
+    container: swift:6.2-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+
+  app-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - run: UNIVERSAL=1 scripts/build-app.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BluettiMonitor
+          path: build/BluettiMonitor-*.zip
+```
+
+## 10. Backlog
+
+- Encrypted Bluetti models (AC180, AC70, …): port the key exchange and AES framing from
+  bluetti-bt-lib's encryption module; read-only at first.
+- EcoFlow stations (different protocol; would need its own core module).
+- Low-battery / input-lost notifications (UserNotifications).
+- A desktop / Notification Center widget (WidgetKit; needs an app group to share state).
+- Localisation (Ukrainian first).
+- Real screenshots for the README.
+
+## 11. Conventions
+
+- License GPL-2.0-or-later; keep the bluetti-bt-lib MIT notice in `Devices.swift` (the generator
+  adds it).
+- Regenerate register maps only with `tools/gen_devices.py`, never edit `Devices.swift` by hand.
+- Keep `BluettiCore` free of Apple-only frameworks so it keeps building and testing on Linux.
+- Keep behaviour and texts in step with the GNOME extension where it makes sense.

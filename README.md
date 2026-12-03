@@ -22,6 +22,8 @@ Unofficial, not affiliated with BLUETTI.
 
 Requires macOS 14 (Sonoma) or later.
 
+Development notes, protocol details, test checklist and current status: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
 ## Build and run
 
 You need Xcode or the Command Line Tools (`xcode-select --install`).
