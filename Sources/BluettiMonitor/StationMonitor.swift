@@ -96,6 +96,7 @@ final class StationMonitor {
     private func connect() async throws {
         try await central.ready()
         var peripheral: CBPeripheral?
+        var encrypted: Bool?
         if let id = options.deviceID {
             peripheral = central.knownPeripheral(id)
         }
@@ -105,21 +106,19 @@ final class StationMonitor {
             guard let station = found.first(where: { wanted == nil || $0.id == wanted }) else {
                 throw BLEError(wanted == nil ? "No Bluetti power station found nearby" : "Power station not found nearby")
             }
-            if station.encrypted == true {
-                throw BLEError("\(station.name) uses BLE encryption, which is not supported yet")
-            }
             if options.deviceID == nil || options.model == nil {
                 options.deviceID = station.id
                 options.model = station.model
                 onFound(station.id, station.model, station.name)
             }
             peripheral = station.peripheral
+            encrypted = station.encrypted
         }
         guard let peripheral, let model = options.model, let profile = DeviceProfile(model: model) else {
             throw BLEError("Unsupported model: \(options.model ?? "unknown")")
         }
         self.profile = profile
-        let link = BLELink(peripheral: peripheral, central: central)
+        let link = BLELink(peripheral: peripheral, central: central, encrypted: encrypted)
         do {
             try await link.open()
         } catch {
@@ -144,7 +143,9 @@ final class StationMonitor {
                 if let v = parseField(f, payload: payload, groupAddr: group.addr) { values[f.name] = v }
             }
         }
-        return Reading(profile: profile, values: values)
+        var reading = Reading(profile: profile, values: values)
+        if link.isEncrypted { reading.canSwitch = [] } // read-only for now
+        return reading
     }
 
     private func poll() async {
@@ -168,7 +169,15 @@ final class StationMonitor {
     func setOutput(_ output: Output, on: Bool) async throws -> Bool {
         try await queue.run { [self] in
             do {
+                let fresh = link?.connected != true
                 try await ensureLink()
+                // A link opened by saved identifier learns that the station is
+                // encrypted only from its challenge: read first, so no plain
+                // write reaches an encrypted station.
+                if fresh { _ = try await readNow() }
+                if link?.isEncrypted == true {
+                    throw BLEError("Output switching is not supported on encrypted stations yet")
+                }
                 guard let field = profile?.switches[output], let link else {
                     throw BLEError("\(output.rawValue.uppercased()) output cannot be switched on this model")
                 }

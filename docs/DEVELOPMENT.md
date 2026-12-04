@@ -10,8 +10,9 @@ Read this together with the [README](../README.md).
 
 | Part | State |
 |---|---|
-| `BluettiCore` (protocol, register maps, reading, ETA, history) | Builds and passes 7 test cases on Linux (Swift 6.2, Docker `swift:6.2-noble`) and on macOS (Swift 6.4.2). Expected values come from the GNOME extension, which works against a real AC200PL. |
-| `BluettiMonitor` (macOS app: CoreBluetooth, SwiftUI, Charts) | Builds on macOS (Xcode, Swift 6.4.2) with no errors or warnings, no code changes were needed. |
+| `BluettiCore` (protocol, register maps, reading, ETA, history, BLE encryption) | Builds and passes 15 test cases on Linux (Swift 6.2, Docker `swift:6.2-noble`) and on macOS (Swift 6.3.2). Expected values come from the GNOME extension, which works against a real AC200PL, and for the encryption from bluetti-bt-lib's own code. |
+| Encrypted stations (read-only) | The key exchange and AES framing are verified only by unit tests and a simulated station, not on a real encrypted unit. The Elite 200 V2 register map (`ExtraDevices.swift`) is unverified too. |
+| `BluettiMonitor` (macOS app: CoreBluetooth, SwiftUI, Charts) | Builds on macOS (Xcode, Swift 6.3.2) with no errors or warnings. `Bluetooth.swift` routes encrypted stations through `EncryptedSession`, and the app hides the output switches for them (section 3). |
 | `scripts/build-app.sh` | Works, including `UNIVERSAL=1` (arm64 + x86_64). v1.0 to v1.0.3 were released from it (ad-hoc signed, not notarized). |
 | CI workflow (`.github/workflows/build.yml`) | Not in the repository yet: the GitHub token used for the first push lacked the `workflow` scope. Content is in section 9. |
 | Real-device test on macOS | Partly done with an AC200PL: auto-detect, Bluetooth permission, menu bar text, power-flow diagram, history chart and AC mode work. The rest of the checklist in section 7 (output switching, out-of-range recovery, *Stay connected* off, launch at login, dark mode) is not checked yet. |
@@ -29,6 +30,8 @@ is a port of it; when in doubt, its behaviour is the specification:
 |---|---|
 | `lib/protocol.js` | `BluettiCore/Protocol.swift` |
 | `lib/devices.js` | `BluettiCore/Devices.swift` |
+| none | `BluettiCore/ExtraDevices.swift` (hand-written maps, see section 11) |
+| none | `BluettiCore/Encryption.swift`, `AESCBC.swift`, `BluettiCrypto.swift` (BLE encryption) |
 | `lib/station.js` (`computeEta`, `StationMonitor`) | `BluettiCore/Station.swift`, `BluettiMonitor/StationMonitor.swift` |
 | `lib/history.js` | `BluettiCore/History.swift` |
 | `lib/bluez.js` (BlueZ D-Bus) | `BluettiMonitor/Bluetooth.swift` (CoreBluetooth) |
@@ -90,12 +93,36 @@ GNOME extension on another computer, or the BLUETTI phone app) is connected, not
 connect. *Stay connected* (default on) keeps the link between readings; off, it connects for each
 reading.
 
-**Encryption.** Some newer V2 firmware encrypts the BLE traffic (handshake + AES). The station
-advertises it in its manufacturer data: `"BLUETTI"` = plain, `"BLUETTE"` / `"BLUETTF"` =
-encrypted. CoreBluetooth puts the 2-byte company id in front of that data, so
-`isEncrypted(manufacturerData:)` searches for the marker instead of checking a prefix.
-Encrypted stations are refused with a clear message. Supporting them would mean porting the
-handshake from bluetti-bt-lib (see section 10).
+**Encryption.** Some newer V2 firmware encrypts the BLE traffic (handshake + AES), ported from
+bluetti-bt-lib in `Encryption.swift` (`EncryptedSession`, a pure state machine; `BLELink` feeds it
+notifications and writes what it returns). Key-exchange messages are
+`2a 2a | type, length, data | 2-byte byte sum`:
+
+1. The station sends a plain challenge (type 1, 4 bytes). IV = MD5(challenge reversed), temporary
+   AES-128 key = IV XOR a static local key. We answer with type 2 (IV bytes 8–11); the station
+   confirms with type 3.
+2. Inside the temporary channel (AES-CBC with that key and IV, header = 2-byte length) the station
+   sends its P-256 public key, signed with its key and verified with the static public key "K2"
+   (type 4). We send our own new P-256 key, signed with the static private key "L1" (type 5).
+   The station accepts it (type 6, code 0).
+3. The secure key is the ECDH P-256 shared secret. From then on every frame is
+   `BE16 length | 4-byte seed | AES-256-CBC(zero-padded Modbus frame)` with IV = MD5(seed).
+
+Detection: the station advertises it in its manufacturer data: `"BLUETTI"` = plain, `"BLUETTE"` /
+`"BLUETTF"` = encrypted. CoreBluetooth puts the 2-byte company id in front of that data, so
+`isEncrypted(manufacturerData:)` searches for the marker instead of checking a prefix. With the
+marker, `BLELink` waits for the handshake (15 s) before the first request. Without it (unknown
+marker, or a station opened by its saved identifier), the station's challenge starts the session
+(`EncryptedSession.isChallenge`: exactly `2a 2a 01 04`, 4 bytes and a valid byte sum). A plain
+Modbus reply can span several notifications and its register data can start with `2a 2a`, so
+detection is skipped while a plain reply is half assembled, and when the marker says plain. A
+plain request already in flight is sent again, encrypted. Encrypted stations are read-only for
+now: writes are refused, the menu hides the switches. Before switching an output on a freshly
+opened link, the app reads the station once, so a plain write never goes out before an
+encrypted station has been detected. The three static keys were extracted from
+BLUETTI firmware/apps by bluetti_mqtt and bluetti-bt-lib; BLUETTI may change them in new
+firmware, and a station that needs BLUETTI's per-device authorisation fails with "Encryption
+handshake failed" or "Encryption handshake did not finish".
 
 **Names.** BLE names are model + serial, e.g. `AC200PL2425000061395`; `modelFromName` uses the
 regex from bluetti-bt-lib. macOS never exposes the BLE MAC address, so the selected station is
@@ -205,6 +232,10 @@ extension keeps it while *Stay connected* is on).
    Cancel the switch shows the real state. Only test with outputs where losing power is harmless.
 10. Quit and reopen: history is still there. *Launch at login* survives a re-login.
 11. Light and dark mode both readable.
+12. Encrypted station (e.g. Elite 200 V2, `PR200V2…`): Settings shows "encrypted, read-only" and
+    Use works; the log shows "station uses BLE encryption, starting key exchange" (Console.app,
+    filter "Bluetti Monitor"); readings appear and match the BLUETTI app; the menu has no output
+    switches. Note any "Encryption handshake …" error.
 
 ## 8. Releasing
 
@@ -253,8 +284,9 @@ jobs:
 
 ## 10. Backlog
 
-- Encrypted Bluetti models (AC180, AC70, …): port the key exchange and AES framing from
-  bluetti-bt-lib's encryption module; read-only at first.
+- Output switching on encrypted stations (bluetti-bt-lib PR #59 is a reference).
+- Verify the PR200V2/E200V2 register maps and capacity on a real Elite 200 V2; move them to the
+  generator (and out of `ExtraDevices.swift`) once bluetti-bt-lib has them.
 - EcoFlow stations (different protocol; would need its own core module).
 - Low-battery / input-lost notifications (UserNotifications).
 - A desktop / Notification Center widget (WidgetKit; needs an app group to share state).
@@ -265,5 +297,11 @@ jobs:
 - License GPL-2.0-or-later; keep the bluetti-bt-lib MIT notice in `Devices.swift` (the generator
   adds it).
 - Regenerate register maps only with `tools/gen_devices.py`, never edit `Devices.swift` by hand.
+  The one exception is `ExtraDevices.swift`: hand-written maps for models bluetti-bt-lib does not
+  have yet (Elite 200 V2 from its open PRs #116 / #49). Generated entries win on a name clash, and
+  a unit test fails once `Devices.swift` has the same model, as a reminder to delete the entry.
 - Keep `BluettiCore` free of Apple-only frameworks so it keeps building and testing on Linux.
+  The one exception is the crypto shim `BluettiCrypto.swift`: it imports CryptoKit on macOS and
+  swift-crypto (`Crypto`, same API, a Linux-only dependency in `Package.swift`) elsewhere. Keep
+  all crypto imports in that file.
 - Keep behaviour and texts in step with the GNOME extension where it makes sense.
