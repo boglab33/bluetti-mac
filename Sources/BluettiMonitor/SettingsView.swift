@@ -41,13 +41,13 @@ struct SettingsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(station.name)
-                            Text(station.encrypted == true ? "Signal \(station.rssi) dBm · encrypted, not supported"
+                            Text(station.encrypted == true ? "Signal \(station.rssi) dBm · encrypted, read-only"
                                                           : "Signal \(station.rssi) dBm")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button("Use") { model.use(station) }
-                            .disabled(station.encrypted == true || station.id.uuidString == model.deviceID)
+                            .disabled(station.id.uuidString == model.deviceID)
                     }
                 }
             } header: {

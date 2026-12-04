@@ -91,12 +91,49 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(modelFromName("Handsfree 12345"), "Handsfree 1")
         XCTAssertNil(modelFromName("XYZ1"))
         XCTAssertNil(modelFromName("AC200PL"))
+        XCTAssertEqual(modelFromName("PR200V22513003331388"), "PR200V2")
+        XCTAssertEqual(modelFromName("E200V22512004479393"), "E200V2")
+        XCTAssertEqual(modelFromName("Elite 200 V22512004479393"), "Elite 200 V2")
+        XCTAssertNil(modelFromName("PR200V2"))
+        XCTAssertNil(modelFromName("E200V2"))
         XCTAssertEqual(isEncrypted(manufacturerData: [0x42, 0x4c] + Array("BLUETTI123".utf8)), false)
         XCTAssertEqual(isEncrypted(manufacturerData: Array("BLUETTF12".utf8)), true)
         XCTAssertNil(isEncrypted(manufacturerData: [1, 2, 3]))
         XCTAssertEqual(formFactor("AC200PL"), .portable)
         XCTAssertEqual(formFactor("EP800"), .home)
         XCTAssertEqual(formFactor("AC180"), .compact)
+    }
+
+    func testExtraDevices() {
+        XCTAssertTrue(Set(devices.keys).isDisjoint(with: extraDevices.keys))
+        XCTAssertEqual(devices.count, 29)
+        for model in ["PR200V2", "E200V2", "Elite 200 V2"] {
+            guard let profile = DeviceProfile(model: model) else { return XCTFail("no profile for \(model)") }
+            XCTAssertEqual(profile.protocolVersion, 2)
+            XCTAssertEqual(profile.reads.map { [$0.addr, $0.count] }, [[102, 1], [140, 7]])
+            XCTAssertTrue(profile.switches.isEmpty)
+            var power = [UInt8](repeating: 0, count: 14)
+            for (reg, v) in [(140, 35), (142, 410), (144, 220), (146, 0)] {
+                power[2 * (reg - 140)] = UInt8(v >> 8)
+                power[2 * (reg - 140) + 1] = UInt8(v & 0xff)
+            }
+            let payloads: [Int: [UInt8]] = [102: [0, 87], 140: power]
+            var values: [String: FieldValue] = [:]
+            for group in profile.reads {
+                for f in group.fields {
+                    values[f.name] = parseField(f, payload: payloads[group.addr]!, groupAddr: group.addr)
+                }
+            }
+            let r = Reading(profile: profile, values: values)
+            XCTAssertEqual(r.dcOut, 35)
+            XCTAssertEqual(r.acOut, 410)
+            XCTAssertEqual(r.dcIn, 220)
+            XCTAssertEqual(r.acIn, 0)
+            XCTAssertEqual(r.soc, 87)
+            XCTAssertEqual(r.canSwitch, [])
+        }
+        let r = Reading(model: "PR200V2", soc: 50, acIn: 1100, dcIn: 0, acOut: 100, dcOut: 0)
+        XCTAssertEqual(r.eta, .toFull(minutes: 62)) // 0.5 * 2073.6 Wh / 1000 W
     }
 
     func testEta() {

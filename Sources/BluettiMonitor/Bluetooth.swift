@@ -186,11 +186,15 @@ final class BLECentral: NSObject, CBCentralManagerDelegate {
     }
 }
 
+/// The station started the key exchange while a plain request was in flight.
+private struct KeyExchangeStarted: Error {}
+
 /// One GATT connection to a Bluetti power station.
 @MainActor
 final class BLELink: NSObject, CBPeripheralDelegate {
     let peripheral: CBPeripheral
     private let central: BLECentral
+    private let encrypted: Bool?
     private var notifyChar: CBCharacteristic?
     private var writeChar: CBCharacteristic?
     private let setup = Waiter<Void>()
@@ -198,10 +202,19 @@ final class BLELink: NSObject, CBPeripheralDelegate {
     private var command: Command?
     private var buffer: [UInt8] = []
     private(set) var connected = false
+    /// Set when the station uses BLE encryption (from the scan marker or its key-exchange challenge).
+    private var session: EncryptedSession?
+    private var handshakeWaiters: [Waiter<Void>] = []
+    /// Why the key exchange failed, so a later wait fails at once instead of timing out.
+    private var handshakeFailure: Error?
 
-    init(peripheral: CBPeripheral, central: BLECentral) {
+    var isEncrypted: Bool { session != nil }
+
+    /// `encrypted`: the scan's manufacturer-data marker, nil if unknown.
+    init(peripheral: CBPeripheral, central: BLECentral, encrypted: Bool? = nil) {
         self.peripheral = peripheral
         self.central = central
+        self.encrypted = encrypted
     }
 
     func open() async throws {
@@ -209,15 +222,40 @@ final class BLELink: NSObject, CBPeripheralDelegate {
         try await central.connect(peripheral) { [weak self] _ in
             self?.lost(BLEError("Connection lost"))
         }
+        if encrypted == true { session = EncryptedSession() }
         peripheral.discoverServices([CBUUID(string: BluettiUUID.service)])
         try await setup.wait(timeout: 15, message: "Not a Bluetti device (GATT service missing)")
+        if session != nil { try await waitForHandshake() }
         connected = true
     }
 
     /// Sends a Modbus command and returns the response payload.
     func request(_ cmd: Command, timeout: Double = 5) async throws -> [UInt8] {
-        guard connected, let writeChar else { throw BLEError("Not connected") }
+        guard connected, writeChar != nil else { throw BLEError("Not connected") }
         guard response == nil else { throw BLEError("Request already in flight") }
+        if session != nil {
+            try refuseWrite(cmd)
+            try await waitForHandshake()
+        }
+        do {
+            return try await exchange(cmd, timeout: timeout)
+        } catch is KeyExchangeStarted {
+            // The plain request went out just before the station started the
+            // key exchange: send it again, encrypted.
+            try refuseWrite(cmd)
+            try await waitForHandshake()
+            return try await exchange(cmd, timeout: timeout)
+        }
+    }
+
+    private func refuseWrite(_ cmd: Command) throws {
+        if cmd.function == Command.write { throw BLEError("Encrypted stations are read-only in this version") }
+    }
+
+    private func exchange(_ cmd: Command, timeout: Double) async throws -> [UInt8] {
+        guard connected else { throw BLEError("Not connected") }
+        guard response == nil else { throw BLEError("Request already in flight") }
+        let bytes = try session.map { try $0.encrypt(cmd.bytes) } ?? cmd.bytes
         let waiter = Waiter<[UInt8]>()
         response = waiter
         command = cmd
@@ -226,9 +264,34 @@ final class BLELink: NSObject, CBPeripheralDelegate {
             response = nil
             command = nil
         }
-        let type: CBCharacteristicWriteType = writeChar.properties.contains(.write) ? .withResponse : .withoutResponse
-        peripheral.writeValue(Data(cmd.bytes), for: writeChar, type: type)
+        try send(bytes)
         return try await waiter.wait(timeout: timeout, message: "No response from the power station")
+    }
+
+    private func send(_ bytes: [UInt8]) throws {
+        guard let writeChar else { throw BLEError("Not connected") }
+        let type: CBCharacteristicWriteType = writeChar.properties.contains(.write) ? .withResponse : .withoutResponse
+        if type == .withoutResponse && bytes.count > peripheral.maximumWriteValueLength(for: .withoutResponse) {
+            throw BLEError("Message too long for this Bluetooth link")
+        }
+        peripheral.writeValue(Data(bytes), for: writeChar, type: type)
+    }
+
+    private func waitForHandshake() async throws {
+        if session?.isReady == true { return }
+        if let handshakeFailure { throw handshakeFailure }
+        let waiter = Waiter<Void>()
+        handshakeWaiters.append(waiter)
+        defer { handshakeWaiters.removeAll { $0 === waiter } }
+        // Fails if the station needs BLUETTI's authorisation or another app holds the station.
+        try await waiter.wait(timeout: 15, message: "Encryption handshake did not finish")
+    }
+
+    private func failHandshake(_ error: Error) {
+        handshakeFailure = error
+        let waiters = handshakeWaiters
+        handshakeWaiters = []
+        waiters.forEach { $0.fail(error) }
     }
 
     func close() {
@@ -244,9 +307,45 @@ final class BLELink: NSObject, CBPeripheralDelegate {
         connected = false
         setup.fail(error)
         response?.fail(error)
+        failHandshake(error)
     }
 
     private func received(_ data: [UInt8]) {
+        let partialReply = command != nil && !buffer.isEmpty
+        if session == nil && encrypted != false
+            && EncryptedSession.isChallenge(data, afterPartialReply: partialReply) {
+            session = EncryptedSession()
+            NSLog("Bluetti Monitor: station uses BLE encryption, starting key exchange")
+            response?.fail(KeyExchangeStarted())
+        }
+        guard session != nil else {
+            deliver(data)
+            return
+        }
+        do {
+            for event in try session!.receive(data) {
+                switch event {
+                case .send(let bytes):
+                    try send(bytes)
+                case .ready:
+                    let waiters = handshakeWaiters
+                    handshakeWaiters = []
+                    waiters.forEach { $0.succeed(()) }
+                case .message(let payload):
+                    deliver(payload)
+                }
+            }
+        } catch {
+            NSLog("Bluetti Monitor: encryption error: %@", String(describing: error))
+            let failure = BLEError("Encryption handshake failed: \(error.localizedDescription)")
+            failHandshake(failure)
+            response?.fail(failure)
+            connected = false
+        }
+    }
+
+    /// Collects a Modbus response from (decrypted) notifications.
+    private func deliver(_ data: [UInt8]) {
         guard let command, let response else { return }
         buffer += data
         let size = command.expectedSize(buffer)
@@ -305,6 +404,7 @@ final class BLELink: NSObject, CBPeripheralDelegate {
         let message = error.localizedDescription
         MainActor.assumeIsolated {
             response?.fail(BLEError("Write failed: \(message)"))
+            failHandshake(BLEError("Write failed: \(message)"))
         }
     }
 }

@@ -36,9 +36,12 @@ BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibli
 - **History**: every reading for the last hour and one-minute averages for 24 hours, kept in
   `~/Library/Application Support/BluettiMonitor/history.json`.
 
-Works with Bluetti models without BLE encryption (AC200PL, AC200M, AC300, AC500, EB3A, EP500 and
-others; register maps for all 29 models in [bluetti-bt-lib](https://pypi.org/project/bluetti-bt-lib/)
-are included). Some newer models encrypt Bluetooth (e.g. AC180, AC70) and are not supported yet.
+Works fully with Bluetti models without BLE encryption (AC200PL, AC200M, AC300, AC500, EB3A, EP500
+and others; register maps for all 29 models in [bluetti-bt-lib](https://pypi.org/project/bluetti-bt-lib/)
+are included). Stations whose newer firmware encrypts Bluetooth (e.g. AC180, AC70, Elite 200 V2)
+are read-only: the app shows their readings but has no output switches for them. The Elite 200 V2
+(Bluetooth name `PR200V2…` or `E200V2…`) comes from unmerged bluetti-bt-lib pull requests and has
+not been checked against a real unit yet.
 Unofficial, not affiliated with BLUETTI.
 
 Requires macOS 14 (Sonoma) or later.
@@ -92,9 +95,13 @@ zips are built that way.
 ## How it works
 
 ```
-Sources/BluettiCore/          Foundation only; builds and tests on Linux too
+Sources/BluettiCore/          Foundation only (except BluettiCrypto.swift); builds and tests on Linux too
   Protocol.swift              Modbus framing (CRC16), register grouping, field parsing
   Devices.swift               register maps, generated from bluetti-bt-lib (tools/gen_devices.py)
+  ExtraDevices.swift          hand-written maps not yet in bluetti-bt-lib (Elite 200 V2)
+  Encryption.swift            BLE key exchange and AES framing, ported from bluetti-bt-lib
+  AESCBC.swift                AES-CBC in plain Swift
+  BluettiCrypto.swift         MD5, ECDH and ECDSA P-256 (CryptoKit on macOS, swift-crypto on Linux)
   Station.swift               reading, time-to-full/empty estimate, formatting
   History.swift               history store for the chart
 Sources/BluettiMonitor/       the macOS app
@@ -109,6 +116,8 @@ Sources/BluettiMonitor/       the macOS app
 ```
 
 Each reading is three Modbus "read registers" requests over the station's GATT service `FF00`.
+Encrypted stations first exchange keys with the app; after that every request and response is
+AES-encrypted.
 The station accepts **one BLE connection at a time**. With *Stay connected* on (the default), the
 BLUETTI phone app cannot connect. Turn it off, or raise the interval, if you need the app.
 
@@ -131,3 +140,5 @@ python3 -m venv .venv && .venv/bin/pip install bluetti-bt-lib
 ## License
 
 GPL-2.0-or-later. The register maps come from bluetti-bt-lib (MIT, notice in `Devices.swift`).
+The BLE encryption is ported from bluetti-bt-lib and bluetti_mqtt (both MIT, notices in
+`Encryption.swift`).

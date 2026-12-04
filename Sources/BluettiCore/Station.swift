@@ -6,7 +6,7 @@ import Foundation
 public let capacityWh: [String: Double] = [
     "AC2A": 204, "AC60": 403, "AC60P": 504, "AC70": 768, "AC70P": 864, "AC180": 1152, "AC180P": 1440,
     "AC200L": 2048, "AC200M": 2048, "AC200PL": 2048, "AC300": 3072, "AC500": 5120, "EB3A": 268,
-    "EP500": 5100, "EP500P": 5100,
+    "EP500": 5100, "EP500P": 5100, "PR200V2": 2073.6, "E200V2": 2073.6, "Elite 200 V2": 2073.6,
 ]
 
 public enum Eta: Equatable, Sendable {

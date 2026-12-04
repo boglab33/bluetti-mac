@@ -1,4 +1,5 @@
-// Modbus-over-BLE framing used by Bluetti power stations (unencrypted V1/V2).
+// Modbus-over-BLE framing used by Bluetti power stations (V1/V2). Encrypted
+// stations carry the same frames inside AES frames, see Encryption.swift.
 // Same logic as the GNOME extension's lib/protocol.js, ported from bluetti-bt-lib.
 //
 // Request:  [0x01, fn, addrHi, addrLo, valHi, valLo, crcLo, crcHi]
@@ -115,16 +116,23 @@ public func crc16<C: Collection>(_ bytes: C) -> UInt16 where C.Element == UInt8 
 
 // MARK: - Devices
 
-private let nameRegex = try! NSRegularExpression(pattern: deviceNamePattern)
+private let nameRegexes = [deviceNamePattern, extraDeviceNamePattern].map { try! NSRegularExpression(pattern: $0) }
+
+/// Generated maps plus the hand-written ones from ExtraDevices.swift. A
+/// generated entry wins if both define the same model.
+public let allDevices: [String: DeviceSpec] = devices.merging(extraDevices) { generated, _ in generated }
 
 /// Model prefix from a BLE name such as "AC200PL2425000061395", or nil.
 public func modelFromName(_ name: String?) -> String? {
     guard let name else { return nil }
     let range = NSRange(name.startIndex..., in: name)
-    guard let m = nameRegex.firstMatch(in: name, range: range),
-          let r = Range(m.range(at: 1), in: name) else { return nil }
-    let model = String(name[r])
-    return devices[model] != nil ? model : nil
+    for regex in nameRegexes {
+        guard let m = regex.firstMatch(in: name, range: range),
+              let r = Range(m.range(at: 1), in: name) else { continue }
+        let model = String(name[r])
+        if allDevices[model] != nil { return model }
+    }
+    return nil
 }
 
 /// true / false / nil (unknown) from the advertised manufacturer data. Bluetti
@@ -237,7 +245,7 @@ public struct DeviceProfile: Sendable {
     public let switches: [Output: Field]
 
     public init?(model: String) {
-        guard let dev = devices[model] else { return nil }
+        guard let dev = allDevices[model] else { return nil }
         self.model = model
         protocolVersion = dev.protocolVersion
         var switches: [Output: Field] = [:]
