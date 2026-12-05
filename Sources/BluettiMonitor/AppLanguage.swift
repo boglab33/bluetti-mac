@@ -10,7 +10,8 @@ enum AppLanguage {
 
     /// The translations in the app bundle, e.g. "en", "uk", "pt-BR".
     static var available: [String] {
-        Bundle.main.localizations.filter { $0 != "Base" }.sorted { name($0) < name($1) }
+        // Info.plist's CFBundleLocalizations and the .lproj folders, each language once.
+        Set(Bundle.main.localizations).subtracting(["Base"]).sorted { name($0) < name($1) }
     }
 
     /// The chosen language as one of `available`, or nil for the macOS one.
