@@ -11,7 +11,7 @@ BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibli
 
 🇺🇦 **In Ukraine?** A separate build adds the planned outage schedule (графік погодинних відключень)
 with a battery forecast: [опис українською](https://github.com/boglab33/bluetti-mac/blob/ukraine/README.uk.md)
-and [download](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.0-ua).
+and [download](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.1-ua).
 
 <p align="center">
   <img src="docs/screenshots/outage.webp" width="450" alt="Menu during a power outage: grid off, 91 %, 4 h 45 min left, AC sockets running from the battery">
