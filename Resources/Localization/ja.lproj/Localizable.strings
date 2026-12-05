@@ -164,3 +164,7 @@
 "%lld min" = "%lld分";
 "%lld h %lld min" = "%lld時間%lld分";
 "%lld h" = "%lld時間";
+"Language" = "言語";
+"Same as macOS" = "macOSと同じ";
+"The new language shows after a restart." = "新しい言語は再起動後に反映されます。";
+"Restart Now" = "今すぐ再起動";

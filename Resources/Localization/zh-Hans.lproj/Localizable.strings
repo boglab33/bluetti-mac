@@ -164,3 +164,7 @@
 "%lld min" = "%lld分钟";
 "%lld h %lld min" = "%lld小时%lld分钟";
 "%lld h" = "%lld小时";
+"Language" = "语言";
+"Same as macOS" = "与 macOS 相同";
+"The new language shows after a restart." = "新语言将在重新启动后显示。";
+"Restart Now" = "立即重新启动";
