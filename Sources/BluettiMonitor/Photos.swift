@@ -73,7 +73,7 @@ enum Photos {
         request.setValue("bluetti-monitor-macos", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw BLEError("HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0) for \(url)")
+            throw BLEError("HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0) for \(url.absoluteString)")
         }
         return data
     }

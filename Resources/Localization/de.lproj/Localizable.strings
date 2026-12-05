@@ -1,0 +1,166 @@
+/* Bluetti Monitor: de */
+
+/* AppModel.swift */
+"AC" = "AC";
+"DC / USB" = "DC / USB";
+"The power station did not confirm switching %@ on." = "Die Powerstation hat das Einschalten von %@ nicht bestätigt.";
+"The power station did not confirm switching %@ off." = "Die Powerstation hat das Ausschalten von %@ nicht bestätigt.";
+"Could not switch the %@ output: %@" = "Ausgang %@ konnte nicht geschaltet werden: %@";
+"Connecting…" = "Verbindung wird hergestellt…";
+"Updated %@" = "Aktualisiert %@";
+"%lld s ago" = "vor %lld s";
+"%lld min ago" = "vor %lld min";
+"%lld h ago" = "vor %lld h";
+"Not connected" = "Nicht verbunden";
+"%@ · last data %@" = "%@ · letzte Daten %@";
+"+%lld −%lld W" = "+%lld −%lld W";
+"Could not change “Launch at login”: %@" = "„Beim Anmelden starten“ konnte nicht geändert werden: %@";
+
+/* Bluetooth.swift */
+"Bluetooth is off" = "Bluetooth ist ausgeschaltet";
+"No Bluetooth permission. Allow Bluetti Monitor in System Settings → Privacy & Security → Bluetooth." = "Keine Bluetooth-Berechtigung. Erlauben Sie Bluetti Monitor unter Systemeinstellungen → Datenschutz & Sicherheit → Bluetooth.";
+"This Mac has no Bluetooth LE" = "Dieser Mac hat kein Bluetooth LE";
+"Bluetooth not ready" = "Bluetooth nicht bereit";
+"Cannot connect: the power station did not answer" = "Verbindung nicht möglich: Die Powerstation antwortet nicht";
+"Cannot connect: %@" = "Verbindung nicht möglich: %@";
+"Not a Bluetti device (GATT service missing)" = "Kein Bluetti-Gerät (GATT-Dienst fehlt)";
+"Connection lost" = "Verbindung verloren";
+"Encryption handshake did not finish" = "Verschlüsselungs-Handshake nicht abgeschlossen";
+"Request already in flight" = "Anfrage läuft bereits";
+"Encrypted stations are read-only in this version" = "Verschlüsselte Stationen sind in dieser Version schreibgeschützt";
+"No response from the power station" = "Keine Antwort von der Powerstation";
+"Message too long for this Bluetooth link" = "Nachricht für diese Bluetooth-Verbindung zu lang";
+"Closed" = "Geschlossen";
+"Encryption handshake failed: %@" = "Verschlüsselungs-Handshake fehlgeschlagen: %@";
+"Not a Bluetti device (characteristics missing)" = "Kein Bluetti-Gerät (Characteristics fehlen)";
+"Cannot subscribe: %@" = "Abonnieren nicht möglich: %@";
+"Write failed: %@" = "Schreiben fehlgeschlagen: %@";
+
+/* DriverLink.swift */
+"The station's Bluetooth service is missing" = "Der Bluetooth-Dienst der Station fehlt";
+"The power station did not answer the handshake" = "Die Powerstation hat den Handshake nicht beantwortet";
+"No data from the power station" = "Keine Daten von der Powerstation";
+"The station's Bluetooth characteristics are missing" = "Die Bluetooth-Characteristics der Station fehlen";
+
+/* EcoFlowAccount.swift */
+"Global" = "Global";
+"Europe" = "Europa";
+"Americas" = "Amerika";
+"China (phone number)" = "China (Telefonnummer)";
+"EcoFlow sign-in worked but sent no user ID" = "Die EcoFlow-Anmeldung war erfolgreich, lieferte aber keine Nutzer-ID";
+"EcoFlow sign-in failed: %@" = "EcoFlow-Anmeldung fehlgeschlagen: %@";
+"EcoFlow sign-in failed (server error)" = "EcoFlow-Anmeldung fehlgeschlagen (Serverfehler)";
+
+/* HistoryChartView.swift */
+"In" = "Eingang";
+"Out" = "Ausgang";
+"Battery" = "Akku";
+"Range" = "Zeitraum";
+"Collecting data…" = "Daten werden gesammelt…";
+"In %@" = "Eingang %@";
+"Out %@" = "Ausgang %@";
+"Battery %lld%%" = "Akku %lld %%";
+
+/* MenuView.swift */
+"AC mode" = "AC-Modus";
+"Refresh now" = "Jetzt aktualisieren";
+"Settings…" = "Einstellungen…";
+"Quit Bluetti Monitor" = "Bluetti Monitor beenden";
+"AC output" = "AC-Ausgang";
+"DC / USB output" = "DC-/USB-Ausgang";
+"Turn off AC output?" = "AC-Ausgang ausschalten?";
+"Everything plugged into the AC sockets loses power (now %@)." = "Alles, was an den AC-Steckdosen angeschlossen ist, verliert den Strom (aktuell %@).";
+"Turn off DC / USB output?" = "DC-/USB-Ausgang ausschalten?";
+"Everything plugged into the 12 V and USB ports loses power (now %@)." = "Alles an den 12-V- und USB-Anschlüssen verliert den Strom (aktuell %@).";
+"Turn Off" = "Ausschalten";
+"Cancel" = "Abbrechen";
+
+/* Photos.swift */
+"bad image URL" = "ungültige Bild-URL";
+"no product image" = "kein Produktbild";
+"HTTP %lld for %@" = "HTTP %lld für %@";
+
+/* PowerFlowView.swift */
+"Solar / DC" = "Solar / DC";
+"Battery %lld percent. Solar %@, grid %@, DC output %@, AC output %@." = "Akku %lld Prozent. Solar %@, Netz %@, DC-Ausgang %@, AC-Ausgang %@.";
+"No data" = "Keine Daten";
+"Grid off" = "Kein Netz";
+"Grid · %@" = "Netz · %@";
+"Grid" = "Netz";
+"Full" = "Voll";
+"to full" = "bis voll";
+"left" = "verbleibend";
+
+/* SettingsView.swift */
+"Station" = "Station";
+"General" = "Allgemein";
+"Power station" = "Powerstation";
+"Updates" = "Aktualisierung";
+"Picture" = "Bild";
+"Forget" = "Vergessen";
+"Automatic" = "Automatisch";
+"Uses the first supported power station found nearby" = "Verwendet die erste unterstützte Powerstation in der Nähe";
+"Don't know it? Sign in once and the app finds it. The password is not kept." = "Nicht bekannt? Melden Sie sich einmal an, dann findet die App sie. Das Passwort wird nicht gespeichert.";
+"Sign in to EcoFlow…" = "Bei EcoFlow anmelden…";
+"Scan failed: %@" = "Suche fehlgeschlagen: %@";
+"No supported power stations found" = "Keine unterstützten Powerstations gefunden";
+"Press Scan to look for power stations" = "Auf „Suchen“ klicken, um Powerstations zu finden";
+"Scanning…" = "Suche läuft…";
+"Use" = "Verwenden";
+"signal %lld dBm" = "Signal %lld dBm";
+"encrypted, read-only" = "verschlüsselt, schreibgeschützt";
+"needs the %@" = "benötigt %@";
+"Nearby" = "In der Nähe";
+"Scan" = "Suchen";
+"The station accepts one Bluetooth connection at a time. Close its phone app before scanning." = "Die Station akzeptiert nur eine Bluetooth-Verbindung gleichzeitig. Schließen Sie vor der Suche ihre Smartphone-App.";
+"Update every %lld s" = "Alle %lld s aktualisieren";
+"Stay connected" = "Verbindung halten";
+"Faster and lighter. The BLUETTI phone app cannot connect while this is on." = "Schneller und sparsamer. Die BLUETTI-App kann sich währenddessen nicht verbinden.";
+"Official product photo" = "Offizielles Produktfoto";
+"Downloaded once from BLUETTI’s web shop (bluettipower.com) and cached." = "Einmal aus dem BLUETTI-Webshop (bluettipower.com) geladen und zwischengespeichert.";
+"Remove" = "Entfernen";
+"Choose…" = "Auswählen…";
+"Your own picture" = "Eigenes Bild";
+"A photo of your own station instead" = "Stattdessen ein Foto Ihrer eigenen Station";
+"Your EcoFlow account's user ID" = "Nutzer-ID Ihres EcoFlow-Kontos";
+"32 characters, from the DJI Home app" = "32 Zeichen, aus der DJI-Home-App";
+"Optional: most stations work without it" = "Optional: Die meisten Stationen funktionieren auch ohne";
+"Sign in to EcoFlow" = "Bei EcoFlow anmelden";
+"Only to find your user ID, which the station asks for on every connection. The password is sent once to EcoFlow and not saved." = "Nur um Ihre Nutzer-ID zu finden, die die Station bei jeder Verbindung abfragt. Das Passwort wird einmalig an EcoFlow gesendet und nicht gespeichert.";
+"Email" = "E-Mail";
+"Password" = "Passwort";
+"Region" = "Region";
+"Sign in" = "Anmelden";
+"Menu bar" = "Menüleiste";
+"Show power" = "Leistung anzeigen";
+"Total input and output next to the battery level, e.g. +1650 −450 W" = "Gesamte Ein- und Ausgangsleistung neben dem Akkustand, z. B. +1650 −450 W";
+"Show grid voltage" = "Netzspannung anzeigen";
+"e.g. 229 V, while the grid is on. Not every model reports it." = "z. B. 229 V, solange das Netz anliegt. Nicht jedes Modell meldet sie.";
+"Launch at login" = "Beim Anmelden starten";
+
+/* StationMonitor.swift */
+"No supported power station found nearby" = "Keine unterstützte Powerstation in der Nähe gefunden";
+"Power station not found nearby" = "Powerstation nicht in der Nähe gefunden";
+"Unsupported model: %@" = "Nicht unterstütztes Modell: %@";
+"Enter the %@ in Settings" = "Geben Sie in den Einstellungen Folgendes ein: %@";
+"Unsupported brand" = "Nicht unterstützte Marke";
+"Output switching is not supported on encrypted stations yet" = "Das Schalten der Ausgänge wird bei verschlüsselten Stationen noch nicht unterstützt";
+"%@ output cannot be switched on this model" = "Der Ausgang %@ lässt sich bei diesem Modell nicht schalten";
+
+/* Brands.swift */
+"EcoFlow user ID" = "EcoFlow-Nutzer-ID";
+"DJI pair key" = "DJI-Kopplungsschlüssel";
+"Jackery Bluetooth key" = "Jackery-Bluetooth-Schlüssel";
+
+/* Station.swift */
+"%.0f V" = "%.0f V";
+"Off" = "Aus";
+"Inverter (from battery)" = "Wechselrichter (aus Akku)";
+"Grid passthrough" = "Netzdurchleitung";
+"Load matching" = "Lastanpassung";
+"%.0f kW" = "%.0f kW";
+"%.1f kW" = "%.1f kW";
+"%lld W" = "%lld W";
+"%lld min" = "%lld min";
+"%lld h %lld min" = "%lld h %lld min";
+"%lld h" = "%lld h";

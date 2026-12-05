@@ -10,8 +10,8 @@ BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibli
 [Install](#install)
 
 🇺🇦 **In Ukraine?** A separate build adds the planned outage schedule (графік погодинних відключень)
-with a battery forecast: [the `ukraine` branch](https://github.com/boglab33/bluetti-mac/tree/ukraine#readme)
-(українською).
+with a battery forecast: [опис українською](https://github.com/boglab33/bluetti-mac/blob/ukraine/README.uk.md)
+and [download](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.0-ua).
 
 <p align="center">
   <img src="docs/screenshots/outage.webp" width="450" alt="Menu during a power outage: grid off, 91 %, 4 h 45 min left, AC sockets running from the battery">
@@ -60,6 +60,9 @@ with a battery forecast: [the `ukraine` branch](https://github.com/boglab33/blue
 - **Settings**: pick the station from a Bluetooth scan (otherwise the first one found is used),
   update interval (default 3 s), stay connected or connect per reading, power and grid voltage in the menu bar,
   the station's picture (built-in symbol, the official product photo, or your own), launch at login.
+- **Languages**: English, Ukrainian, German, French, Spanish, Italian, Polish, Portuguese (Brazil),
+  Japanese and Chinese (Simplified), following the language set in macOS. Translations live in
+  `Resources/Localization`; `tools/check_strings.py` lists what is missing after a change.
 - **History**: every reading for the last hour and one-minute averages for 24 hours, kept in
   `~/Library/Application Support/BluettiMonitor/history.json`.
 
