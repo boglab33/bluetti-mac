@@ -45,6 +45,10 @@ final class StationMonitor {
     private var stopped = false
     /// The sleep between polls; cancelled to wake the loop early.
     private var sleeper: Task<Void, Never>?
+    /// Optional read groups (by start register) the station did not answer.
+    private var skippedReads: Set<Int> = []
+    /// A failed optional read may still get a late answer: reconnect after the poll.
+    private var dropAfterPoll = false
 
     init(options: Options) {
         self.options = options
@@ -117,6 +121,7 @@ final class StationMonitor {
         guard let peripheral, let model = options.model, let profile = DeviceProfile(model: model) else {
             throw BLEError("Unsupported model: \(options.model ?? "unknown")")
         }
+        if self.profile?.model != profile.model { skippedReads = [] }
         self.profile = profile
         let link = BLELink(peripheral: peripheral, central: central, encrypted: encrypted)
         do {
@@ -137,8 +142,20 @@ final class StationMonitor {
     private func readNow() async throws -> Reading {
         guard let link, let profile else { throw BLEError("Not connected") }
         var values: [String: FieldValue] = [:]
-        for group in profile.reads {
-            let payload = try await link.request(.read(group.addr, count: group.count))
+        for group in profile.reads where !skippedReads.contains(group.addr) {
+            let payload: [UInt8]
+            if group.isOptional {
+                do {
+                    payload = try await link.request(.read(group.addr, count: group.count))
+                } catch {
+                    NSLog("Bluetti Monitor: skipping registers %d+: %@", group.addr, error.localizedDescription)
+                    skippedReads.insert(group.addr)
+                    dropAfterPoll = true
+                    continue
+                }
+            } else {
+                payload = try await link.request(.read(group.addr, count: group.count))
+            }
             for f in group.fields {
                 if let v = parseField(f, payload: payload, groupAddr: group.addr) { values[f.name] = v }
             }
@@ -162,7 +179,7 @@ final class StationMonitor {
             if !stopped { onError(error.localizedDescription) }
             return
         }
-        if stopped || !options.keepConnected { dropLink() }
+        if stopped || !options.keepConnected || dropAfterPoll { dropAfterPoll = false; dropLink() }
     }
 
     /// Switches an output; returns true once the station reports the new state.

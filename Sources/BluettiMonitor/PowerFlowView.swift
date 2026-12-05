@@ -75,6 +75,12 @@ struct PowerFlowView: View {
             + "DC output \(formatPower(r.dcOut)), AC output \(formatPower(r.acOut))."
     }
 
+    /// "Grid · 229 V", or "Grid off" when the station measures no grid voltage.
+    private func gridLabel(live: Bool) -> String {
+        guard live, let v = reading?.gridVoltage else { return "Grid" }
+        return v < 1 ? "Grid off" : "Grid · \(formatVoltage(v))"
+    }
+
     private struct Node {
         let value: Double?
         let label: String
@@ -95,7 +101,7 @@ struct PowerFlowView: View {
 
         let nodes = [
             Node(value: reading?.dcIn, label: "Solar / DC", symbol: "sun.max.fill", center: CGPoint(x: m, y: m), input: true),
-            Node(value: reading?.acIn, label: "Grid", symbol: "powerplug.fill", center: CGPoint(x: w - m, y: m), input: true),
+            Node(value: reading?.acIn, label: gridLabel(live: live), symbol: "powerplug.fill", center: CGPoint(x: w - m, y: m), input: true),
             Node(value: reading?.dcOut, label: "DC / USB", symbol: "cable.connector", center: CGPoint(x: m, y: h - m), input: false),
             Node(value: reading?.acOut, label: "AC", symbol: "poweroutlet.type.f.fill", center: CGPoint(x: w - m, y: h - m), input: false),
         ]

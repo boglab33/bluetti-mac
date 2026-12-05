@@ -76,6 +76,10 @@ struct SettingsView: View {
                     Text("Show power")
                     Text("Total input and output next to the battery level, e.g. +1650 −450 W")
                 }
+                Toggle(isOn: $model.showVoltage) {
+                    Text("Show grid voltage")
+                    Text("e.g. 229 V, or 0 V while the grid is off. Not every model reports it.")
+                }
             }
 
             Section("Picture in the menu") {
@@ -104,7 +108,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480, height: 800)
+        .frame(width: 480, height: 860)
     }
 
     private func scan() {

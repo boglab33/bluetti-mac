@@ -29,6 +29,8 @@ WANTED = {
     "ctrl_dc",
     "ac_output_on",
     "dc_output_on",
+    "ac_input_voltage",
+    "grid_p1_voltage",
 }
 
 # Order matters: subclasses before their bases.

@@ -20,7 +20,7 @@ final class ProtocolTests: XCTestCase {
     func testProfiles() {
         let ac200 = DeviceProfile(model: "AC200PL")!
         XCTAssertEqual(ac200.protocolVersion, 1)
-        XCTAssertEqual(ac200.reads.map { [$0.addr, $0.count] }, [[36, 8], [70, 1], [3007, 2]])
+        XCTAssertEqual(ac200.reads.map { [$0.addr, $0.count] }, [[36, 8], [70, 8], [3007, 2]]) // 70-77: mode and grid voltage
         XCTAssertEqual(ac200.reads[0].fields.map(\.name),
                        ["dc_input_power", "ac_input_power", "ac_output_power", "dc_output_power", "total_battery_percent"])
         XCTAssertEqual(ac200.switches[.ac]?.addr, 3007)
@@ -28,10 +28,10 @@ final class ProtocolTests: XCTestCase {
 
         let ac180 = DeviceProfile(model: "AC180")!
         XCTAssertEqual(ac180.protocolVersion, 2)
-        XCTAssertEqual(ac180.reads.map { [$0.addr, $0.count] }, [[102, 1], [140, 7], [2011, 2]])
+        XCTAssertEqual(ac180.reads.map { [$0.addr, $0.count] }, [[102, 1], [140, 7], [1314, 1], [2011, 2]])
 
         let eb3a = DeviceProfile(model: "EB3A")!
-        XCTAssertEqual(eb3a.reads.map { [$0.addr, $0.count] }, [[36, 8], [3007, 2]])
+        XCTAssertEqual(eb3a.reads.map { [$0.addr, $0.count] }, [[36, 8], [77, 1], [3007, 2]])
         XCTAssertNil(DeviceProfile(model: "NOPE"))
         XCTAssertEqual(devices.count, 29)
     }
@@ -174,5 +174,31 @@ final class ProtocolTests: XCTestCase {
 
         let data = try! JSONEncoder().encode(h)
         XCTAssertNoThrow(try JSONDecoder().decode(History.self, from: data))
+    }
+
+    func testGridVoltage() throws {
+        // AC200PL: register 77 comes from ExtraDevices and is read with the
+        // 70+ group, so it adds no extra request.
+        let p = try XCTUnwrap(DeviceProfile(model: "AC200PL"))
+        let group = try XCTUnwrap(p.reads.first { g in g.fields.contains { $0.name == "ac_input_voltage" } })
+        XCTAssertEqual(group.addr, 70)
+        XCTAssertFalse(group.isOptional)
+        // Registers 70-79 from a real AC200PL during a grid outage: inverter on
+        // (228 V at 71 is its output), grid voltage 0.
+        let regs = [1, 228, 192, 390, 499, 175, 390, 0, 0, 0]
+        var payload = regs.flatMap { [UInt8($0 >> 8), UInt8($0 & 0xFF)] }
+        var values: [String: FieldValue] = [:]
+        for f in group.fields { values[f.name] = parseField(f, payload: payload, groupAddr: 70) }
+        XCTAssertEqual(Reading(profile: p, values: values).gridVoltage, 0)
+        payload[14] = 0x08; payload[15] = 0xF2 // 2290 -> 229.0 V
+        for f in group.fields { values[f.name] = parseField(f, payload: payload, groupAddr: 70) }
+        XCTAssertEqual(Reading(profile: p, values: values).gridVoltage, 229)
+
+        // V2 models read 1314 on its own, so a station that does not answer it
+        // keeps its core reading.
+        let ac180 = try XCTUnwrap(DeviceProfile(model: "AC180"))
+        XCTAssertTrue(ac180.reads.contains { $0.addr == 1314 && $0.isOptional })
+        // Models without a grid voltage register report nil, not 0.
+        XCTAssertNil(Reading(profile: try XCTUnwrap(DeviceProfile(model: "PR200V2")), values: [:]).gridVoltage)
     }
 }

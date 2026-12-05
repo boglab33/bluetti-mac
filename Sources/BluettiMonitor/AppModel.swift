@@ -18,6 +18,7 @@ final class AppModel: ObservableObject {
     @Published var interval: Double { didSet { save("interval", interval); scheduleRestart() } }
     @Published var keepConnected: Bool { didSet { save("keepConnected", keepConnected); scheduleRestart() } }
     @Published var showPower: Bool { didSet { save("showPower", showPower) } }
+    @Published var showVoltage: Bool { didSet { save("showVoltage", showVoltage) } }
     @Published var downloadPhoto: Bool { didSet { save("downloadPhoto", downloadPhoto); loadPicture() } }
     @Published var customImage: String { didSet { save("customImage", customImage); loadPicture() } }
     @Published var chartRange: Double { didSet { save("chartRange", chartRange) } }
@@ -60,6 +61,7 @@ final class AppModel: ObservableObject {
         interval = d.double(forKey: "interval")
         keepConnected = d.bool(forKey: "keepConnected")
         showPower = d.bool(forKey: "showPower")
+        showVoltage = d.bool(forKey: "showVoltage")
         downloadPhoto = d.bool(forKey: "downloadPhoto")
         customImage = d.string(forKey: "customImage") ?? ""
         chartRange = d.double(forKey: "chartRange")
@@ -225,6 +227,7 @@ final class AppModel: ObservableObject {
         if showPower && (r.totalIn > 0 || r.totalOut > 0) {
             text += "  +\(Int(r.totalIn.rounded())) −\(Int(r.totalOut.rounded())) W"
         }
+        if showVoltage, let v = r.gridVoltage { text += "  \(formatVoltage(v))" }
         return text
     }
 

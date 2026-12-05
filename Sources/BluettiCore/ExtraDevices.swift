@@ -29,3 +29,20 @@ public let extraDevices: [String: DeviceSpec] = [
     "E200V2": DeviceSpec(protocolVersion: 2, fields: e200v2Fields),
     "Elite 200 V2": DeviceSpec(protocolVersion: 2, fields: e200v2Fields),
 ]
+
+/// Extra fields for models that bluetti-bt-lib already ships, added to their
+/// generated maps (a generated field with the same name wins).
+///
+/// AC input (grid) voltage at register 77, in 0.1 V: the V1 layout that
+/// bluetti-bt-lib maps for the AC300, AC500, EP500 and EB3A, but not for the
+/// AC200 family. On an AC200PL it reads 0 during a grid outage, the grid
+/// voltage otherwise (the 0 during an outage is confirmed; the live grid value
+/// is not checked yet). Register 71 (internal AC voltage) is the inverter output,
+/// not the grid.
+private let v1GridVoltage = Field(name: "ac_input_voltage", type: .decimal, addr: 77, size: 1, scale: 1)
+
+public let extraFields: [String: [Field]] = [
+    "AC200PL": [v1GridVoltage],
+    "AC200M": [v1GridVoltage],
+    "AC200L": [v1GridVoltage],
+]

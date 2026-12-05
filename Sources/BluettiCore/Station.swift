@@ -20,6 +20,8 @@ public struct Reading: Equatable, Sendable {
     public var updated: Date
     public var soc: Double?
     public var acIn: Double?
+    /// Grid (AC input) voltage; 0 while the grid is off, nil if the model does not report it.
+    public var gridVoltage: Double?
     public var dcIn: Double?
     public var acOut: Double?
     public var dcOut: Double?
@@ -33,7 +35,7 @@ public struct Reading: Equatable, Sendable {
 
     public init(model: String, updated: Date = Date(), soc: Double? = nil, acIn: Double? = nil, dcIn: Double? = nil,
                 acOut: Double? = nil, dcOut: Double? = nil, acOn: Bool? = nil, dcOn: Bool? = nil,
-                acMode: String? = nil, canSwitch: Set<Output> = []) {
+                acMode: String? = nil, gridVoltage: Double? = nil, canSwitch: Set<Output> = []) {
         self.model = model
         self.updated = updated
         self.soc = soc
@@ -44,6 +46,7 @@ public struct Reading: Equatable, Sendable {
         self.acOn = acOn
         self.dcOn = dcOn
         self.acMode = acMode
+        self.gridVoltage = gridVoltage
         self.canSwitch = canSwitch
     }
 
@@ -60,6 +63,7 @@ public struct Reading: Equatable, Sendable {
             acOn: values["ctrl_ac"]?.flag ?? values["ac_output_on"]?.flag,
             dcOn: values["ctrl_dc"]?.flag ?? values["dc_output_on"]?.flag,
             acMode: values["ac_output_mode"]?.text,
+            gridVoltage: plausibleVoltage(values["ac_input_voltage"]?.number ?? values["grid_p1_voltage"]?.number),
             canSwitch: Set(profile.switches.keys))
     }
 
@@ -84,6 +88,14 @@ public struct Reading: Equatable, Sendable {
         return nil
     }
 }
+
+/// Drops values that cannot be a mains voltage (a misread register or a wrong scale).
+func plausibleVoltage(_ v: Double?) -> Double? {
+    guard let v, v >= 0, v <= 300 else { return nil }
+    return v
+}
+
+public func formatVoltage(_ v: Double) -> String { String(format: "%.0f V", v) }
 
 public let acModeNames: [String: String] = [
     "STOP": "Off",

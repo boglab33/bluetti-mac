@@ -10,6 +10,12 @@ BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibli
 [Install](#install)
 
 <p align="center">
+  <img src="docs/screenshots/outage.webp" width="450" alt="Menu during a power outage: grid off, 91 %, 4 h 45 min left, AC sockets running from the battery">
+  <br>
+  <em>During a power outage: the grid is off, the battery runs the AC sockets, 4 h 45 min left</em>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/menu-bar.png" width="181" alt="Menu bar item: battery icon, 100 %, +382 W in, −388 W out"><br>
   <em>In the menu bar: battery level, total power in and out</em>
 </p>
@@ -17,7 +23,7 @@ BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibli
 <p align="center">
   <img src="docs/screenshots/menu.png" width="380" alt="Menu: power-flow diagram with grid input, AC and DC/USB output around the battery ring at 100 %, history chart, AC mode and output switches">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/settings.png" width="380" alt="Settings: selected power station, Bluetooth scan, update interval, stay connected, menu bar, picture, launch at login">
+  <img src="docs/screenshots/settings.png" width="380" alt="Settings: selected power station, Bluetooth scan, update interval, stay connected, menu bar power and grid voltage, picture, launch at login">
   <br>
   <em>Left: click the menu bar item. Here the station passes grid power straight through to the AC
   sockets while the battery stays full. Right: settings.</em>
@@ -30,8 +36,11 @@ BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibli
   full/empty, DC/USB and AC out; dots run faster with more power), a history chart of input,
   output and battery level (15 min / 1 h / 24 h, hover for values), AC mode, and AC and DC/USB
   output switches. USB ports follow DC. Turning an output off asks for confirmation first.
+- **Grid voltage**: shown under the grid input (`Grid · 229 V`, or `Grid off` during an outage),
+  and optionally in the menu bar. Models whose register map has no grid voltage (e.g. Elite 200 V2)
+  just show `Grid`.
 - **Settings**: pick the station from a Bluetooth scan (otherwise the first one found is used),
-  update interval (default 3 s), stay connected or connect per reading, power in the menu bar,
+  update interval (default 3 s), stay connected or connect per reading, power and grid voltage in the menu bar,
   picture (built-in symbol, the official product photo, or your own), launch at login.
 - **History**: every reading for the last hour and one-minute averages for 24 hours, kept in
   `~/Library/Application Support/BluettiMonitor/history.json`.

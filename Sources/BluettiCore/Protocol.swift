@@ -119,8 +119,16 @@ public func crc16<C: Collection>(_ bytes: C) -> UInt16 where C.Element == UInt8 
 private let nameRegexes = [deviceNamePattern, extraDeviceNamePattern].map { try! NSRegularExpression(pattern: $0) }
 
 /// Generated maps plus the hand-written ones from ExtraDevices.swift. A
-/// generated entry wins if both define the same model.
-public let allDevices: [String: DeviceSpec] = devices.merging(extraDevices) { generated, _ in generated }
+/// generated entry wins if both define the same model, and a generated field
+/// wins over an `extraFields` one with the same name.
+public let allDevices: [String: DeviceSpec] = devices
+    .merging(extraDevices) { generated, _ in generated }
+    .reduce(into: [:]) { all, entry in
+        let (model, spec) = entry
+        let have = Set(spec.fields.map(\.name))
+        let extra = (extraFields[model] ?? []).filter { !have.contains($0.name) }
+        all[model] = DeviceSpec(protocolVersion: spec.protocolVersion, fields: spec.fields + extra)
+    }
 
 /// Model prefix from a BLE name such as "AC200PL2425000061395", or nil.
 public func modelFromName(_ name: String?) -> String? {
@@ -156,7 +164,14 @@ public struct ReadGroup: Equatable, Sendable {
     public let addr: Int
     public var count: Int
     public var fields: [Field]
+
+    /// Only extra fields (e.g. grid voltage): a failed read must not lose the
+    /// core reading, since some stations may not answer these registers.
+    public var isOptional: Bool { fields.allSatisfy { optionalFields.contains($0.name) } }
 }
+
+/// Fields that are nice to have but not needed for a reading.
+public let optionalFields: Set<String> = ["ac_input_voltage", "grid_p1_voltage"]
 
 /// Merges nearby fields into as few read requests as possible.
 public func planReads(_ fields: [Field], maxGap: Int = 8, maxCount: Int = 32) -> [ReadGroup] {
