@@ -164,3 +164,7 @@
 "%lld min" = "%lld хв";
 "%lld h %lld min" = "%lld год %lld хв";
 "%lld h" = "%lld год";
+"Language" = "Мова";
+"Same as macOS" = "Як у macOS";
+"The new language shows after a restart." = "Нова мова з'явиться після перезапуску.";
+"Restart Now" = "Перезапустити";

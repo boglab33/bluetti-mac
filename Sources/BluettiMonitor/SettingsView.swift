@@ -1,5 +1,5 @@
 // Settings window, in tabs: the power station (and its picture) and general
-// options (menu bar, login item).
+// options (menu bar, language, login item).
 
 import AppKit
 import BluettiCore
@@ -256,11 +256,37 @@ private struct GeneralSettings: View {
             }
 
             Section {
+                LanguagePicker()
                 Toggle("Launch at login", isOn: Binding(get: { model.launchAtLogin },
                                                         set: { model.launchAtLogin = $0 }))
             }
         }
         .formStyle(.grouped)
-        .frame(height: 300)
+        .frame(height: 340)
+    }
+}
+
+private struct LanguagePicker: View {
+    /// The language the app runs in now; another choice needs a restart.
+    @State private var running = AppLanguage.chosen
+    @State private var chosen = AppLanguage.chosen
+
+    var body: some View {
+        Picker("Language", selection: $chosen) {
+            Text("Same as macOS").tag(String?.none)
+            Divider()
+            ForEach(AppLanguage.available, id: \.self) { code in
+                Text(verbatim: AppLanguage.name(code)).tag(Optional(code))
+            }
+        }
+        .onChange(of: chosen) { AppLanguage.chosen = chosen }
+        if chosen != running {
+            HStack {
+                Text("The new language shows after a restart.")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Restart Now") { AppLanguage.relaunch() }
+            }
+        }
     }
 }

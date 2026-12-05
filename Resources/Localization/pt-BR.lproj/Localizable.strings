@@ -164,3 +164,7 @@
 "%lld min" = "%lld min";
 "%lld h %lld min" = "%lld h %lld min";
 "%lld h" = "%lld h";
+"Language" = "Idioma";
+"Same as macOS" = "Igual ao macOS";
+"The new language shows after a restart." = "O novo idioma aparece depois de reiniciar.";
+"Restart Now" = "Reiniciar agora";
