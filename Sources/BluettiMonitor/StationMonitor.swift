@@ -118,7 +118,7 @@ final class StationMonitor {
             func fits(_ s: FoundStation) -> Bool { wanted == nil ? s.detected?.secret?.isRequired != true : s.id == wanted }
             let found = try await central.scan(seconds: 12) { fits($0) }
             guard let station = found.first(where: fits) else {
-                throw BLEError(wanted == nil ? "No supported power station found nearby" : "Power station not found nearby")
+                throw wanted == nil ? BLEError("No supported power station found nearby") : BLEError("Power station not found nearby")
             }
             if options.deviceID == nil || options.model == nil {
                 options.deviceID = station.id
@@ -206,7 +206,7 @@ final class StationMonitor {
         try await driverLink.waitForReading(seconds: 10)
         guard var reading = driverLink.latest, let heard = driverLink.lastHeard,
               Date().timeIntervalSince(heard) < max(60, options.interval * 5) else {
-            throw BLEError(driverLink.failure ?? "No data from the power station")
+            throw driverLink.failure.map { BLEError(text: $0) } ?? BLEError("No data from the power station")
         }
         reading.updated = Date()
         return reading

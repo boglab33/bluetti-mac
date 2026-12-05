@@ -56,9 +56,9 @@ public enum SecretKind: String, Codable, Sendable {
 
     public var label: String {
         switch self {
-        case .ecoflowUserID: "EcoFlow user ID"
-        case .djiPairKey: "DJI pair key"
-        case .jackeryKey: "Jackery Bluetooth key"
+        case .ecoflowUserID: loc("EcoFlow user ID")
+        case .djiPairKey: loc("DJI pair key")
+        case .jackeryKey: loc("Jackery Bluetooth key")
         }
     }
 }

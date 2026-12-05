@@ -52,7 +52,7 @@ final class DriverLink: NSObject, CBPeripheralDelegate {
             try await waiter.wait(timeout: 30, message: "The power station did not answer the handshake")
         } catch {
             connected = false
-            throw failure.map { BLEError($0) } ?? error
+            throw failure.map { BLEError(text: $0) } ?? error
         }
         started = nil
     }
@@ -123,7 +123,7 @@ final class DriverLink: NSObject, CBPeripheralDelegate {
     private func fail(_ text: String) {
         NSLog("Bluetti Monitor: %@: %@", type(of: driver).brand.displayName, text)
         failure = text
-        lost(BLEError(text))
+        lost(BLEError(text: text))
     }
 
     private func write(_ bytes: [UInt8], withResponse: Bool) {
@@ -217,6 +217,6 @@ final class DriverLink: NSObject, CBPeripheralDelegate {
     nonisolated func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
         guard let error else { return }
         let message = error.localizedDescription
-        MainActor.assumeIsolated { fail("Write failed: \(message)") }
+        MainActor.assumeIsolated { fail(String(localized: "Write failed: \(message)")) }
     }
 }
