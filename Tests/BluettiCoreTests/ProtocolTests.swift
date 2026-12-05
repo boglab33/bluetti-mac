@@ -147,7 +147,8 @@ final class ProtocolTests: XCTestCase {
         r.soc = 80
         r.acOut = 495 // passthrough: grid feeds the load
         XCTAssertNil(r.eta)
-        XCTAssertEqual(formatPower(1100), "1.1 kW")
+        // The decimal separator follows the Mac's region ("1,1 kW" in Ukraine).
+        XCTAssertEqual(formatPower(1100), String(format: "%.1f kW", locale: .current, 1.1))
         XCTAssertEqual(formatPower(501), "501 W")
         XCTAssertEqual(formatMinutes(135), "2 h 15 min")
     }
