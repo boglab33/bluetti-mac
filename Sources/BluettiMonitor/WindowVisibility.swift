@@ -61,3 +61,33 @@ private final class VisibilityView: NSView {
         if let observer { NotificationCenter.default.removeObserver(observer) }
     }
 }
+
+// MARK: - Window size
+
+extension View {
+    /// Keeps the menu window exactly as big as this view. MenuBarExtra grows
+    /// its window when the content gets taller but never shrinks it back, which
+    /// leaves an empty band around the content.
+    func fitsWindow() -> some View {
+        background(GeometryReader { geometry in WindowFitter(size: geometry.size) })
+    }
+}
+
+private struct WindowFitter: NSViewRepresentable {
+    let size: CGSize
+
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        let size = self.size
+        // After the layout pass that produced `size`.
+        DispatchQueue.main.async {
+            guard let window = view.window, size.width > 0, size.height > 0 else { return }
+            let content = window.contentRect(forFrameRect: window.frame)
+            guard abs(content.height - size.height) > 0.5 || abs(content.width - size.width) > 0.5 else { return }
+            // Keep the top edge under the menu bar; the bottom moves.
+            let target = NSRect(x: content.minX, y: content.maxY - size.height, width: size.width, height: size.height)
+            window.setFrame(window.frameRect(forContentRect: target), display: true)
+        }
+    }
+}

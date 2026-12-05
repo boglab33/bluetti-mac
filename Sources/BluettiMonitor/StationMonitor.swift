@@ -1,4 +1,5 @@
-// Polls a Bluetti power station over BLE at a fixed period.
+// Polls a power station over BLE at a fixed period: Bluetti through BLELink
+// and Modbus, other brands through DriverLink and their StationDriver.
 
 import BluettiCore
 import CoreBluetooth
@@ -27,17 +28,22 @@ final class StationMonitor {
         var model: String?
         var interval: Double
         var keepConnected: Bool
+        /// Another brand's station (nil: Bluetti).
+        var station: DetectedStation? = nil
+        /// The secret that station needs (EcoFlow user ID, DJI pair key...).
+        var secret: String? = nil
     }
 
     var onReading: (Reading) -> Void = { _ in }
     var onError: (String) -> Void = { _ in }
-    /// A station was detected automatically: (id, model, name).
-    var onFound: (UUID, String, String) -> Void = { _, _, _ in }
+    /// A station was detected automatically.
+    var onFound: (FoundStation) -> Void = { _ in }
 
     private var options: Options
     private let central: BLECentral
     private let queue: SerialQueue
     private var link: BLELink?
+    private var driverLink: DriverLink?
     private var profile: DeviceProfile?
     private var loopTask: Task<Void, Never>?
     private var failures = 0
@@ -95,6 +101,8 @@ final class StationMonitor {
     private func dropLink() {
         link?.close()
         link = nil
+        driverLink?.close()
+        driverLink = nil
     }
 
     private func connect() async throws {
@@ -106,17 +114,25 @@ final class StationMonitor {
         }
         if peripheral == nil {
             let wanted = options.deviceID
-            let found = try await central.scan(seconds: 12) { s in wanted == nil || s.id == wanted }
-            guard let station = found.first(where: { wanted == nil || $0.id == wanted }) else {
-                throw BLEError(wanted == nil ? "No Bluetti power station found nearby" : "Power station not found nearby")
+            // Picked automatically: only a station that needs no secret.
+            func fits(_ s: FoundStation) -> Bool { wanted == nil ? s.detected?.secret?.isRequired != true : s.id == wanted }
+            let found = try await central.scan(seconds: 12) { fits($0) }
+            guard let station = found.first(where: fits) else {
+                throw BLEError(wanted == nil ? "No supported power station found nearby" : "Power station not found nearby")
             }
             if options.deviceID == nil || options.model == nil {
                 options.deviceID = station.id
                 options.model = station.model
-                onFound(station.id, station.model, station.name)
+                options.station = station.detected
+                onFound(station)
             }
             peripheral = station.peripheral
             encrypted = station.encrypted
+        }
+        if let station = options.station {
+            guard let peripheral else { throw BLEError("Power station not found nearby") }
+            try await connectDriver(peripheral, station)
+            return
         }
         guard let peripheral, let model = options.model, let profile = DeviceProfile(model: model) else {
             throw BLEError("Unsupported model: \(options.model ?? "unknown")")
@@ -133,8 +149,25 @@ final class StationMonitor {
         self.link = link
     }
 
+    private func connectDriver(_ peripheral: CBPeripheral, _ station: DetectedStation) async throws {
+        guard let type = driverType(for: station.brand) else { throw BLEError("Unsupported brand") }
+        if station.secret?.isRequired == true && (options.secret ?? "").isEmpty {
+            throw BLEError("Enter the \(station.secret!.label) in Settings")
+        }
+        let secret = options.secret.flatMap { $0.isEmpty ? nil : $0 }
+        let driver = try type.init(station: station, secret: secret)
+        let link = DriverLink(peripheral: peripheral, central: central, driver: driver)
+        do {
+            try await link.open()
+        } catch {
+            link.close()
+            throw error
+        }
+        driverLink = link
+    }
+
     private func ensureLink() async throws {
-        if link?.connected == true { return }
+        if link?.connected == true || driverLink?.connected == true { return }
         dropLink()
         try await connect()
     }
@@ -165,12 +198,26 @@ final class StationMonitor {
         return reading
     }
 
+    /// The driver's newest state. Stations that send only on change are
+    /// current as long as they are still talking.
+    private func driverReading() async throws -> Reading {
+        guard let driverLink else { throw BLEError("Not connected") }
+        driverLink.poll()
+        try await driverLink.waitForReading(seconds: 10)
+        guard var reading = driverLink.latest, let heard = driverLink.lastHeard,
+              Date().timeIntervalSince(heard) < max(60, options.interval * 5) else {
+            throw BLEError(driverLink.failure ?? "No data from the power station")
+        }
+        reading.updated = Date()
+        return reading
+    }
+
     private func poll() async {
         guard !stopped else { return }
         do {
             try await ensureLink()
             if stopped { dropLink(); return } // stopped while connecting
-            let reading = try await readNow()
+            let reading = options.station == nil ? try await readNow() : try await driverReading()
             failures = 0
             if !stopped { onReading(reading) }
         } catch {
@@ -179,12 +226,14 @@ final class StationMonitor {
             if !stopped { onError(error.localizedDescription) }
             return
         }
-        if stopped || !options.keepConnected || dropAfterPoll { dropAfterPoll = false; dropLink() }
+        // Other brands stay connected: their handshake is long and most push values.
+        if stopped || (!options.keepConnected && options.station == nil) || dropAfterPoll { dropAfterPoll = false; dropLink() }
     }
 
     /// Switches an output; returns true once the station reports the new state.
     func setOutput(_ output: Output, on: Bool) async throws -> Bool {
         try await queue.run { [self] in
+            if options.station != nil { return try await setDriverOutput(output, on: on) }
             do {
                 let fresh = link?.connected != true
                 try await ensureLink()
@@ -208,6 +257,26 @@ final class StationMonitor {
                 dropLink()
                 throw error
             }
+        }
+    }
+
+    private func setDriverOutput(_ output: Output, on: Bool) async throws -> Bool {
+        do {
+            try await ensureLink()
+            guard let driverLink else { throw BLEError("Not connected") }
+            try driverLink.setOutput(output, on: on)
+            // The new state arrives with the next update.
+            for _ in 0..<10 {
+                try await Task.sleep(for: .milliseconds(500))
+                driverLink.poll()
+                if driverLink.latest?.isOn(output) == on { break }
+            }
+            let reading = try await driverReading()
+            onReading(reading)
+            return reading.isOn(output) == on
+        } catch {
+            dropLink()
+            throw error
         }
     }
 }

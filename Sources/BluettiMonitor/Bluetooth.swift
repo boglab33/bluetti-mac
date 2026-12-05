@@ -46,7 +46,7 @@ final class Waiter<T> {
     }
 }
 
-/// A Bluetti station seen in a scan.
+/// A power station seen in a scan.
 struct FoundStation: Identifiable, Hashable {
     let id: UUID
     let name: String
@@ -54,6 +54,16 @@ struct FoundStation: Identifiable, Hashable {
     let encrypted: Bool?
     var rssi: Int
     let peripheral: CBPeripheral
+    /// Another brand's station; nil for Bluetti.
+    var detected: DetectedStation? = nil
+
+    var brand: Brand { detected?.brand ?? .bluetti }
+
+    static func == (a: FoundStation, b: FoundStation) -> Bool {
+        a.id == b.id && a.name == b.name && a.rssi == b.rssi && a.detected == b.detected
+    }
+
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
 @MainActor
@@ -156,11 +166,22 @@ final class BLECentral: NSObject, CBCentralManagerDelegate {
     nonisolated func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                                     advertisementData: [String: Any], rssi RSSI: NSNumber) {
         let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name
-        guard let name, let model = modelFromName(name) else { return }
         let manufacturer = (advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data).map { [UInt8]($0) }
-        let station = FoundStation(id: peripheral.identifier, name: name, model: model,
+        let station: FoundStation
+        if let name, let model = modelFromName(name) {
+            station = FoundStation(id: peripheral.identifier, name: name, model: model,
                                    encrypted: isEncrypted(manufacturerData: manufacturer),
                                    rssi: RSSI.intValue, peripheral: peripheral)
+        } else {
+            let services = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []).map(\.uuidString)
+            let serviceData = (advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data] ?? [:])
+            let ad = Advertisement(name: name, manufacturerData: manufacturer, serviceUUIDs: services,
+                                   serviceData: Dictionary(uniqueKeysWithValues: serviceData.map { ($0.key.uuidString, [UInt8]($0.value)) }))
+            guard let detected = detectStation(ad) else { return }
+            station = FoundStation(id: peripheral.identifier, name: name ?? "\(detected.brand.displayName) \(detected.model)",
+                                   model: detected.model, encrypted: nil, rssi: RSSI.intValue, peripheral: peripheral,
+                                   detected: detected)
+        }
         MainActor.assumeIsolated {
             scanHandlers.values.forEach { $0(station) }
         }

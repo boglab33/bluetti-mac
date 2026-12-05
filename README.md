@@ -9,6 +9,10 @@ BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibli
 **[Download the latest release](https://github.com/boglab33/bluetti-mac/releases/latest)** ·
 [Install](#install)
 
+🇺🇦 **In Ukraine?** A separate build adds the planned outage schedule (графік погодинних відключень)
+with a battery forecast: [the `ukraine` branch](https://github.com/boglab33/bluetti-mac/tree/ukraine#readme)
+(українською).
+
 <p align="center">
   <img src="docs/screenshots/outage.webp" width="450" alt="Menu during a power outage: grid off, 91 %, 4 h 45 min left, AC sockets running from the battery">
   <br>
@@ -37,11 +41,25 @@ BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibli
   output and battery level (15 min / 1 h / 24 h, hover for values), AC mode, and AC and DC/USB
   output switches. USB ports follow DC. Turning an output off asks for confirmation first.
 - **Grid voltage**: shown under the grid input (`Grid · 229 V`, or `Grid off` during an outage),
-  and optionally in the menu bar. Models whose register map has no grid voltage (e.g. Elite 200 V2)
+  and optionally in the menu bar while the grid is on. Models whose register map has no grid voltage (e.g. Elite 200 V2)
   just show `Grid`.
+- **Other brands** (experimental, not yet tried on real stations): the same menu for stations of
+  other makers, over Bluetooth directly, no cloud while running.
+
+  | Brand | Models | You provide |
+  |---|---|---|
+  | EcoFlow | River 2 / 2 Max / 2 Pro, River 3 / 3 Plus / 3 UPS, Delta 2 / 2 Max, Delta 3 family, Delta Pro, Delta Pro 3 | your EcoFlow account's user ID (or sign in once in settings to find it; the password is not kept) |
+  | Anker SOLIX | C300 (DC), C800, C1000, C1000 Gen 2, F2000, F2600, F3800, 757, F1200 | nothing; newer units may ask for a button press on the station |
+  | FOSSiBOT / SYDPOWER / AFERIY | F2400, F3600 Pro, F1800, N052, N066, P210, P310 | nothing |
+  | ALLPOWERS | R600, VOLIX P1800 (others read-only) | nothing |
+  | DJI Power | 1000, 1000 V2, 1000 Mini, 2000 | the 32-character pair key from DJI Home |
+  | Jackery | Explorer models by model code | usually nothing; some need their Bluetooth key |
+
+  Close the maker's phone app first: every station accepts one Bluetooth connection at a time.
+  Reports from owners (works / doesn't, with the model) are very welcome.
 - **Settings**: pick the station from a Bluetooth scan (otherwise the first one found is used),
   update interval (default 3 s), stay connected or connect per reading, power and grid voltage in the menu bar,
-  picture (built-in symbol, the official product photo, or your own), launch at login.
+  the station's picture (built-in symbol, the official product photo, or your own), launch at login.
 - **History**: every reading for the last hour and one-minute averages for 24 hours, kept in
   `~/Library/Application Support/BluettiMonitor/history.json`.
 
@@ -113,14 +131,20 @@ Sources/BluettiCore/          Foundation only (except BluettiCrypto.swift); buil
   BluettiCrypto.swift         MD5, ECDH and ECDSA P-256 (CryptoKit on macOS, swift-crypto on Linux)
   Station.swift               reading, time-to-full/empty estimate, formatting
   History.swift               history store for the chart
+  Brands.swift                interface for other brands' drivers (StationDriver) and the registry
+  EcoFlow*.swift, Anker*.swift, Fossibot*.swift, Allpowers*.swift, DJI*.swift, Jackery*.swift
+                              other brands' protocols, each a state machine without I/O
+  Secp160r1.swift             ECDH on secp160r1 (EcoFlow), not in CryptoKit
 Sources/BluettiMonitor/       the macOS app
   Bluetooth.swift             CoreBluetooth: scan, connect, GATT notify/write
+  DriverLink.swift            GATT link for other brands, driven by their StationDriver
+  EcoFlowAccount.swift        one-time EcoFlow sign-in to find the user ID
   StationMonitor.swift        polling loop, output switching
   AppModel.swift              settings, state, history file, login item
   MenuView.swift              menu bar window
   PowerFlowView.swift         animated power-flow diagram (Canvas)
   HistoryChartView.swift      history chart (Swift Charts)
-  SettingsView.swift          settings window
+  SettingsView.swift          settings window, EcoFlow sign-in sheet
   Photos.swift                optional product photo download
 ```
 
@@ -151,3 +175,15 @@ python3 -m venv .venv && .venv/bin/pip install bluetti-bt-lib
 GPL-2.0-or-later. The register maps come from bluetti-bt-lib (MIT, notice in `Devices.swift`).
 The BLE encryption is ported from bluetti-bt-lib and bluetti_mqtt (both MIT, notices in
 `Encryption.swift`).
+
+Other brands' protocols are ported from reverse-engineering work by others (notices in each file):
+EcoFlow from [ha-ef-ble](https://github.com/rabits/ha-ef-ble) (Apache-2.0) and
+[ecoflow-bluetooth](https://github.com/arselzer/ecoflow-bluetooth) (MIT); Anker from
+[SolixBLE](https://github.com/flip-dots/SolixBLE) and [anker-solix-ble](https://github.com/northmendo/anker-solix-ble) (MIT);
+FOSSiBOT from [brightems_ble](https://github.com/aogden24-byte/brightems_ble) (MIT), checked against
+[ESP-FBot](https://github.com/Ylianst/ESP-FBot); ALLPOWERS from
+[home-assistant-allpowers-ble](https://github.com/dedalodaelus/home-assistant-allpowers-ble) and
+[allpowers-ble](https://github.com/madninjaskillz/allpowers-ble) (MIT); DJI from
+[ha-dji-power-ble](https://github.com/zuyan9/ha-dji-power-ble) (0BSD); Jackery from
+[jackerymon](https://github.com/charlieh0tel/jackerymon) (MIT or Apache-2.0) and
+[private_jack](https://github.com/porcupin26/private_jack) (MIT).

@@ -16,6 +16,7 @@ public enum Eta: Equatable, Sendable {
 }
 
 public struct Reading: Equatable, Sendable {
+    public var brand: Brand = .bluetti
     public var model: String
     public var updated: Date
     public var soc: Double?
@@ -29,6 +30,8 @@ public struct Reading: Equatable, Sendable {
     public var dcOn: Bool?
     public var acMode: String?
     public var canSwitch: Set<Output>
+    /// Time to full or empty as the station itself reports it (EcoFlow, Anker...), used before the estimate.
+    public var reportedEta: Eta?
 
     public var totalIn: Double { (acIn ?? 0) + (dcIn ?? 0) }
     public var totalOut: Double { (acOut ?? 0) + (dcOut ?? 0) }
@@ -71,7 +74,8 @@ public struct Reading: Equatable, Sendable {
 
     /// Rough time to full or empty. Ignores inverter losses and charge tapering.
     public var eta: Eta? {
-        guard let soc, let cap = capacityWh[model], acIn != nil, acOut != nil else { return nil }
+        if let reportedEta { return reportedEta }
+        guard let soc, let cap = batteryCapacity(model), acIn != nil, acOut != nil else { return nil }
         let net = totalIn - totalOut
         if soc >= 100 && totalIn > 0 { return .charged }
         // Small differences are measurement noise or grid passthrough, where the

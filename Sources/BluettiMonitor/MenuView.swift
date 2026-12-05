@@ -1,4 +1,5 @@
-// The menu bar window: station header, power flow, history, outputs.
+// The menu bar window: power flow, history and outputs, with the connection
+// status and actions at the bottom.
 //
 // MenuBarExtra keeps the menu window alive while it is closed, and every
 // model change would rebuild and lay out the whole menu (chart included) for
@@ -36,7 +37,6 @@ private struct MenuBarLabelContent: View, Equatable {
 struct MenuState: Equatable {
     var title: String
     var status: String
-    var picture: NSImage?
     var reading: Reading?
     var stale: Bool
     var connected: Bool
@@ -58,6 +58,8 @@ struct MenuView: View {
     var body: some View {
         MenuContent(state: currentState(), model: model)
             .equatable()
+            .fixedSize(horizontal: false, vertical: true)
+            .fitsWindow()
             .windowVisible($visible)
             .onChange(of: visible, initial: true) { _, visible in
                 model.menuVisible = visible
@@ -80,9 +82,8 @@ struct MenuView: View {
         let now = model.now.timeIntervalSince1970
         let end = max(now, model.reading?.updated.timeIntervalSince1970 ?? 0)
         return MenuState(
-            title: model.model.isEmpty ? "Bluetti" : "Bluetti \(model.model)",
+            title: model.model.isEmpty ? model.brand.displayName : "\(model.brand.displayName) \(model.model)",
             status: model.status,
-            picture: model.picture,
             reading: model.reading,
             stale: model.isStale,
             connected: model.connected,
@@ -104,53 +105,63 @@ private struct MenuContent: View, Equatable {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            header
+            topBar
             Divider()
-            PowerFlowView(reading: state.reading, stale: state.stale, animate: state.animate)
-            HistoryChartView(data: state.chart,
-                             range: Binding(get: { state.chart.range }, set: { model.chartRange = $0 }))
-            if let mode = state.reading?.acMode {
-                row("AC mode", acModeNames[mode] ?? mode)
-            }
+            stationTab
             Divider()
-            outputs
-            Divider()
-            HStack {
-                Button("Refresh now") { model.refresh() }
-                Spacer()
-                Button("Settings…") {
-                    NSApp.activate(ignoringOtherApps: true)
-                    openSettings()
-                }
-                Button("Quit") { NSApp.terminate(nil) }
-            }
-            .buttonStyle(.borderless)
+            footer
         }
         .padding(14)
         .frame(width: 380)
     }
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            Group {
-                if let picture = state.picture {
-                    Image(nsImage: picture).resizable().scaledToFit()
-                } else {
-                    Image(systemName: "bolt.batteryblock.fill")
-                        .resizable().scaledToFit()
-                        .padding(10)
-                        .foregroundStyle(Color.flowGreen)
-                }
-            }
-            .frame(width: 64, height: 64)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(state.title).font(.headline)
-                Text(state.status).font(.caption).foregroundStyle(.secondary)
-                    .lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
+    @ViewBuilder private var stationTab: some View {
+        PowerFlowView(reading: state.reading, stale: state.stale, animate: state.animate)
+        HistoryChartView(data: state.chart,
+                         range: Binding(get: { state.chart.range }, set: { model.chartRange = $0 }))
+        if let mode = state.reading?.acMode {
+            row("AC mode", acModeNames[mode] ?? mode)
         }
+        Divider()
+        outputs
+    }
+
+    private var topBar: some View {
+        Text(state.title).font(.headline)
+            .frame(minHeight: 24)
+    }
+
+    /// Connection state and age of the data on the left, actions on the right.
+    private var footer: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(!state.connected ? Color.secondary.opacity(0.5) : state.stale ? Color.flowOrange : Color.flowGreen)
+                .frame(width: 7, height: 7)
+            Text(state.status)
+                .font(.caption).foregroundStyle(.secondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            iconButton("arrow.clockwise", help: "Refresh now") { model.refresh() }
+            iconButton("gearshape", help: "Settings…") {
+                NSApp.activate(ignoringOtherApps: true)
+                openSettings()
+            }
+            iconButton("power", help: "Quit Bluetti Monitor") { NSApp.terminate(nil) }
+        }
+    }
+
+    private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 13))
+                .frame(width: 24, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .help(help)
+        .accessibilityLabel(help)
     }
 
     private func row(_ title: String, _ value: String) -> some View {

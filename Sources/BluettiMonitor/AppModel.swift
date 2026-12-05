@@ -15,6 +15,12 @@ final class AppModel: ObservableObject {
     @Published var deviceID: String { didSet { save("deviceID", deviceID); scheduleRestart() } }
     @Published var deviceModel: String { didSet { save("deviceModel", deviceModel); scheduleRestart() } }
     @Published var deviceName: String { didSet { save("deviceName", deviceName) } }
+    /// Another brand's station, as JSON of `DetectedStation`; empty for Bluetti.
+    @Published var deviceStation: String { didSet { save("deviceStation", deviceStation); scheduleRestart() } }
+    /// Secrets other brands need, by `SecretKind` (EcoFlow user ID, DJI pair key, Jackery key).
+    /// Kept in the app's settings, not the keychain: they only unlock a station within Bluetooth
+    /// range, and a self-signed app would ask for keychain access after every update.
+    @Published var secrets: [String: String] { didSet { save("secrets", secrets); scheduleRestart() } }
     @Published var interval: Double { didSet { save("interval", interval); scheduleRestart() } }
     @Published var keepConnected: Bool { didSet { save("keepConnected", keepConnected); scheduleRestart() } }
     @Published var showPower: Bool { didSet { save("showPower", showPower) } }
@@ -22,7 +28,6 @@ final class AppModel: ObservableObject {
     @Published var downloadPhoto: Bool { didSet { save("downloadPhoto", downloadPhoto); loadPicture() } }
     @Published var customImage: String { didSet { save("customImage", customImage); loadPicture() } }
     @Published var chartRange: Double { didSet { save("chartRange", chartRange) } }
-
     // MARK: State
 
     @Published private(set) var reading: Reading?
@@ -35,7 +40,6 @@ final class AppModel: ObservableObject {
     /// Ticks every 5 s while the menu is open, so "updated N s ago" and
     /// staleness stay current. Nothing shows it while the menu is closed.
     @Published private(set) var now = Date()
-
     /// Set by the menu window. Not published: the menu reads it, it does not
     /// need to redraw for it.
     var menuVisible = false {
@@ -50,7 +54,6 @@ final class AppModel: ObservableObject {
     /// What `loadPicture` last loaded (custom file / photo setting / model),
     /// so readings do not reload or re-download it every few seconds.
     private var pictureKey: String?
-
     private init() {
         let d = UserDefaults.standard
         d.register(defaults: ["interval": 3.0, "keepConnected": true, "showPower": true,
@@ -58,6 +61,8 @@ final class AppModel: ObservableObject {
         deviceID = d.string(forKey: "deviceID") ?? ""
         deviceModel = d.string(forKey: "deviceModel") ?? ""
         deviceName = d.string(forKey: "deviceName") ?? ""
+        deviceStation = d.string(forKey: "deviceStation") ?? ""
+        secrets = d.dictionary(forKey: "secrets") as? [String: String] ?? [:]
         interval = d.double(forKey: "interval")
         keepConnected = d.bool(forKey: "keepConnected")
         showPower = d.bool(forKey: "showPower")
@@ -92,7 +97,9 @@ final class AppModel: ObservableObject {
             deviceID: UUID(uuidString: deviceID),
             model: deviceModel.isEmpty ? nil : deviceModel,
             interval: interval,
-            keepConnected: keepConnected))
+            keepConnected: keepConnected,
+            station: detected,
+            secret: detected?.secret.flatMap { secrets[$0.rawValue] }))
         monitor.onReading = { [weak self, weak monitor] reading in
             guard let self, let monitor, monitor === self.monitor else { return }
             // Assign only what changed: every assignment to a @Published
@@ -114,12 +121,10 @@ final class AppModel: ObservableObject {
         }
         // Remember the auto-detected station. The running monitor already
         // uses it, so this change does not restart it.
-        monitor.onFound = { [weak self] id, model, name in
+        monitor.onFound = { [weak self] station in
             guard let self else { return }
             self.keepMonitor = true
-            self.deviceName = name
-            self.deviceModel = model
-            self.deviceID = id.uuidString
+            self.remember(station)
             self.keepMonitor = false
             self.loadPicture()
         }
@@ -152,13 +157,35 @@ final class AppModel: ObservableObject {
     func forgetStation() {
         deviceName = ""
         deviceModel = ""
+        deviceStation = ""
         deviceID = ""
     }
 
     func use(_ station: FoundStation) {
+        remember(station)
+    }
+
+    private func remember(_ station: FoundStation) {
         deviceName = station.name
         deviceModel = station.model
+        deviceStation = station.detected.flatMap { try? JSONEncoder().encode($0) }
+            .map { String(decoding: $0, as: UTF8.self) } ?? ""
         deviceID = station.id.uuidString
+    }
+
+    /// The chosen station when it is not a Bluetti.
+    var detected: DetectedStation? {
+        deviceStation.isEmpty ? nil : try? JSONDecoder().decode(DetectedStation.self, from: Data(deviceStation.utf8))
+    }
+
+    var brand: Brand { detected?.brand ?? .bluetti }
+
+    func secret(_ kind: SecretKind) -> String { secrets[kind.rawValue] ?? "" }
+
+    func setSecret(_ kind: SecretKind, _ value: String) {
+        let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard secrets[kind.rawValue, default: ""] != v else { return }
+        secrets[kind.rawValue] = v.isEmpty ? nil : v
     }
 
     func setOutput(_ output: Output, on: Bool) {
@@ -227,7 +254,8 @@ final class AppModel: ObservableObject {
         if showPower && (r.totalIn > 0 || r.totalOut > 0) {
             text += "  +\(Int(r.totalIn.rounded())) −\(Int(r.totalOut.rounded())) W"
         }
-        if showVoltage, let v = r.gridVoltage { text += "  \(formatVoltage(v))" }
+        // Only while the grid is there: "0 V" during an outage tells nothing the icon does not.
+        if showVoltage, let v = r.gridVoltage, v >= 1 { text += "  \(formatVoltage(v))" }
         return text
     }
 
@@ -246,7 +274,7 @@ final class AppModel: ObservableObject {
             return
         }
         if picture != nil { picture = nil }
-        guard downloadPhoto, !model.isEmpty, Photos.available(for: model) else { return }
+        guard downloadPhoto, brand == .bluetti, !model.isEmpty, Photos.available(for: model) else { return }
         Task { @MainActor in
             let image = await Photos.photo(for: model)
             if self.model == model && self.downloadPhoto && self.customImage.isEmpty { picture = image }
