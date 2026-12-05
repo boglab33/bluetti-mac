@@ -31,6 +31,21 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
+# Translations: every .strings file of a language (Localizable.strings, plus
+# feature tables such as Outages.strings) goes into one Localizable.strings;
+# InfoPlist.strings is copied as it is.
+for dir in Resources/Localization/*.lproj; do
+    out="$APP/Contents/Resources/$(basename "$dir")"
+    mkdir -p "$out"
+    : > "$out/Localizable.strings"
+    for f in "$dir"/*.strings; do
+        [[ "$(basename "$f")" == InfoPlist.strings ]] && cp "$f" "$out/" && continue
+        cat "$f" >> "$out/Localizable.strings"
+        echo >> "$out/Localizable.strings"
+    done
+    plutil -lint -s "$out/Localizable.strings"
+done
+
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
     codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
 else

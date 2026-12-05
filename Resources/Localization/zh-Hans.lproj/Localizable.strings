@@ -1,0 +1,166 @@
+/* Bluetti Monitor: zh-Hans */
+
+/* AppModel.swift */
+"AC" = "AC";
+"DC / USB" = "DC / USB";
+"The power station did not confirm switching %@ on." = "电源未确认开启%@。";
+"The power station did not confirm switching %@ off." = "电源未确认关闭%@。";
+"Could not switch the %@ output: %@" = "无法切换%@输出：%@";
+"Connecting…" = "正在连接…";
+"Updated %@" = "%@更新";
+"%lld s ago" = "%lld秒前";
+"%lld min ago" = "%lld分钟前";
+"%lld h ago" = "%lld小时前";
+"Not connected" = "未连接";
+"%@ · last data %@" = "%@ · 最后数据：%@";
+"+%lld −%lld W" = "+%lld −%lld W";
+"Could not change “Launch at login”: %@" = "无法更改“登录时启动”：%@";
+
+/* Bluetooth.swift */
+"Bluetooth is off" = "蓝牙已关闭";
+"No Bluetooth permission. Allow Bluetti Monitor in System Settings → Privacy & Security → Bluetooth." = "没有蓝牙权限。请在“系统设置”→“隐私与安全性”→“蓝牙”中允许 Bluetti Monitor。";
+"This Mac has no Bluetooth LE" = "这台 Mac 不支持低功耗蓝牙";
+"Bluetooth not ready" = "蓝牙尚未就绪";
+"Cannot connect: the power station did not answer" = "无法连接：电源没有响应";
+"Cannot connect: %@" = "无法连接：%@";
+"Not a Bluetti device (GATT service missing)" = "不是 Bluetti 设备（缺少 GATT 服务）";
+"Connection lost" = "连接已断开";
+"Encryption handshake did not finish" = "加密握手未完成";
+"Request already in flight" = "请求已在进行中";
+"Encrypted stations are read-only in this version" = "此版本中，加密电源仅可读取";
+"No response from the power station" = "电源没有响应";
+"Message too long for this Bluetooth link" = "消息对于此蓝牙连接来说太长";
+"Closed" = "已关闭";
+"Encryption handshake failed: %@" = "加密握手失败：%@";
+"Not a Bluetti device (characteristics missing)" = "不是 Bluetti 设备（缺少特征值）";
+"Cannot subscribe: %@" = "无法订阅通知：%@";
+"Write failed: %@" = "写入失败：%@";
+
+/* DriverLink.swift */
+"The station's Bluetooth service is missing" = "电源缺少蓝牙服务";
+"The power station did not answer the handshake" = "电源未响应握手";
+"No data from the power station" = "电源没有数据";
+"The station's Bluetooth characteristics are missing" = "电源缺少蓝牙特征值";
+
+/* EcoFlowAccount.swift */
+"Global" = "全球";
+"Europe" = "欧洲";
+"Americas" = "美洲";
+"China (phone number)" = "中国（手机号）";
+"EcoFlow sign-in worked but sent no user ID" = "EcoFlow 登录成功，但未返回用户 ID";
+"EcoFlow sign-in failed: %@" = "EcoFlow 登录失败：%@";
+"EcoFlow sign-in failed (server error)" = "EcoFlow 登录失败（服务器错误）";
+
+/* HistoryChartView.swift */
+"In" = "输入";
+"Out" = "输出";
+"Battery" = "电池";
+"Range" = "范围";
+"Collecting data…" = "正在收集数据…";
+"In %@" = "输入 %@";
+"Out %@" = "输出 %@";
+"Battery %lld%%" = "电池 %lld%%";
+
+/* MenuView.swift */
+"AC mode" = "AC 模式";
+"Refresh now" = "立即刷新";
+"Settings…" = "设置…";
+"Quit Bluetti Monitor" = "退出 Bluetti Monitor";
+"AC output" = "AC 输出";
+"DC / USB output" = "DC / USB 输出";
+"Turn off AC output?" = "要关闭 AC 输出吗？";
+"Everything plugged into the AC sockets loses power (now %@)." = "接在 AC 插座上的所有设备都将断电（当前 %@）。";
+"Turn off DC / USB output?" = "要关闭 DC / USB 输出吗？";
+"Everything plugged into the 12 V and USB ports loses power (now %@)." = "接在 12 V 和 USB 接口上的所有设备都将断电（当前 %@）。";
+"Turn Off" = "关闭";
+"Cancel" = "取消";
+
+/* Photos.swift */
+"bad image URL" = "图片 URL 无效";
+"no product image" = "没有产品图片";
+"HTTP %lld for %@" = "%2$@ 返回 HTTP %1$lld";
+
+/* PowerFlowView.swift */
+"Solar / DC" = "太阳能 / DC";
+"Battery %lld percent. Solar %@, grid %@, DC output %@, AC output %@." = "电池 %lld 百分比。太阳能 %@，市电 %@，DC 输出 %@，AC 输出 %@。";
+"No data" = "无数据";
+"Grid off" = "市电断开";
+"Grid · %@" = "市电 · %@";
+"Grid" = "市电";
+"Full" = "已充满";
+"to full" = "充满还需";
+"left" = "剩余";
+
+/* SettingsView.swift */
+"Station" = "电源";
+"General" = "通用";
+"Power station" = "便携式电源";
+"Updates" = "更新";
+"Picture" = "图片";
+"Forget" = "移除";
+"Automatic" = "自动";
+"Uses the first supported power station found nearby" = "使用附近找到的第一台受支持的电源";
+"Don't know it? Sign in once and the app finds it. The password is not kept." = "不知道？登录一次，应用即可找到。密码不会被保存。";
+"Sign in to EcoFlow…" = "登录 EcoFlow…";
+"Scan failed: %@" = "扫描失败：%@";
+"No supported power stations found" = "未找到受支持的电源";
+"Press Scan to look for power stations" = "点按“扫描”以查找电源";
+"Scanning…" = "正在扫描…";
+"Use" = "使用";
+"signal %lld dBm" = "信号 %lld dBm";
+"encrypted, read-only" = "已加密，仅可读取";
+"needs the %@" = "需要%@";
+"Nearby" = "附近";
+"Scan" = "扫描";
+"The station accepts one Bluetooth connection at a time. Close its phone app before scanning." = "电源一次只能接受一个蓝牙连接。扫描前请先关闭其手机应用。";
+"Update every %lld s" = "每 %lld 秒更新一次";
+"Stay connected" = "保持连接";
+"Faster and lighter. The BLUETTI phone app cannot connect while this is on." = "更快更省电。开启期间，BLUETTI 手机应用无法连接。";
+"Official product photo" = "官方产品图片";
+"Downloaded once from BLUETTI’s web shop (bluettipower.com) and cached." = "从 BLUETTI 网上商店（bluettipower.com）下载一次并缓存。";
+"Remove" = "移除";
+"Choose…" = "选取…";
+"Your own picture" = "自定义图片";
+"A photo of your own station instead" = "改用你自己电源的照片";
+"Your EcoFlow account's user ID" = "你的 EcoFlow 账号的用户 ID";
+"32 characters, from the DJI Home app" = "32 个字符，来自 DJI Home 应用";
+"Optional: most stations work without it" = "可选：大多数电源无需此项";
+"Sign in to EcoFlow" = "登录 EcoFlow";
+"Only to find your user ID, which the station asks for on every connection. The password is sent once to EcoFlow and not saved." = "仅用于查找你的用户 ID（电源每次连接都会要求提供）。密码只会发送给 EcoFlow 一次，不会被保存。";
+"Email" = "电子邮件";
+"Password" = "密码";
+"Region" = "地区";
+"Sign in" = "登录";
+"Menu bar" = "菜单栏";
+"Show power" = "显示功率";
+"Total input and output next to the battery level, e.g. +1650 −450 W" = "在电量旁显示总输入和总输出，例如 +1650 −450 W";
+"Show grid voltage" = "显示市电电压";
+"e.g. 229 V, while the grid is on. Not every model reports it." = "例如 229 V（市电接通时）。并非所有型号都提供此数据。";
+"Launch at login" = "登录时启动";
+
+/* StationMonitor.swift */
+"No supported power station found nearby" = "附近未找到受支持的电源";
+"Power station not found nearby" = "附近未找到电源";
+"Unsupported model: %@" = "不支持的型号：%@";
+"Enter the %@ in Settings" = "请在设置中输入%@";
+"Unsupported brand" = "不支持的品牌";
+"Output switching is not supported on encrypted stations yet" = "加密电源暂不支持切换输出";
+"%@ output cannot be switched on this model" = "此型号无法切换%@输出";
+
+/* Brands.swift */
+"EcoFlow user ID" = "EcoFlow 用户 ID";
+"DJI pair key" = "DJI 配对密钥";
+"Jackery Bluetooth key" = "Jackery 蓝牙密钥";
+
+/* Station.swift */
+"%.0f V" = "%.0f V";
+"Off" = "关闭";
+"Inverter (from battery)" = "逆变器（电池供电）";
+"Grid passthrough" = "市电直通";
+"Load matching" = "负载匹配";
+"%.0f kW" = "%.0f kW";
+"%.1f kW" = "%.1f kW";
+"%lld W" = "%lld W";
+"%lld min" = "%lld分钟";
+"%lld h %lld min" = "%lld小时%lld分钟";
+"%lld h" = "%lld小时";

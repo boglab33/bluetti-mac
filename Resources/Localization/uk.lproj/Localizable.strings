@@ -1,0 +1,166 @@
+/* Bluetti Monitor: uk */
+
+/* AppModel.swift */
+"AC" = "AC";
+"DC / USB" = "DC / USB";
+"The power station did not confirm switching %@ on." = "Зарядна станція не підтвердила ввімкнення виходу %@.";
+"The power station did not confirm switching %@ off." = "Зарядна станція не підтвердила вимкнення виходу %@.";
+"Could not switch the %@ output: %@" = "Не вдалося перемкнути вихід %@: %@";
+"Connecting…" = "Підключення…";
+"Updated %@" = "Оновлено %@";
+"%lld s ago" = "%lld с тому";
+"%lld min ago" = "%lld хв тому";
+"%lld h ago" = "%lld год тому";
+"Not connected" = "Не підключено";
+"%@ · last data %@" = "%@ · останні дані %@";
+"+%lld −%lld W" = "+%lld −%lld Вт";
+"Could not change “Launch at login”: %@" = "Не вдалося змінити «Запускати під час входу»: %@";
+
+/* Bluetooth.swift */
+"Bluetooth is off" = "Bluetooth вимкнено";
+"No Bluetooth permission. Allow Bluetti Monitor in System Settings → Privacy & Security → Bluetooth." = "Немає дозволу на Bluetooth. Дозвольте Bluetti Monitor у Системних параметрах → Приватність і безпека → Bluetooth.";
+"This Mac has no Bluetooth LE" = "Цей Mac не підтримує Bluetooth LE";
+"Bluetooth not ready" = "Bluetooth не готовий";
+"Cannot connect: the power station did not answer" = "Не вдається підключитися: станція не відповідає";
+"Cannot connect: %@" = "Не вдається підключитися: %@";
+"Not a Bluetti device (GATT service missing)" = "Це не пристрій Bluetti (немає служби GATT)";
+"Connection lost" = "З’єднання втрачено";
+"Encryption handshake did not finish" = "Узгодження шифрування не завершилося";
+"Request already in flight" = "Запит уже виконується";
+"Encrypted stations are read-only in this version" = "У цій версії зашифровані станції доступні лише для читання";
+"No response from the power station" = "Станція не відповідає";
+"Message too long for this Bluetooth link" = "Повідомлення задовге для цього з’єднання Bluetooth";
+"Closed" = "Закрито";
+"Encryption handshake failed: %@" = "Не вдалося узгодити шифрування: %@";
+"Not a Bluetti device (characteristics missing)" = "Це не пристрій Bluetti (немає характеристик)";
+"Cannot subscribe: %@" = "Не вдається підписатися: %@";
+"Write failed: %@" = "Помилка запису: %@";
+
+/* DriverLink.swift */
+"The station's Bluetooth service is missing" = "У станції немає служби Bluetooth";
+"The power station did not answer the handshake" = "Станція не відповіла на встановлення з’єднання";
+"No data from the power station" = "Немає даних від станції";
+"The station's Bluetooth characteristics are missing" = "У станції немає характеристик Bluetooth";
+
+/* EcoFlowAccount.swift */
+"Global" = "Глобальний";
+"Europe" = "Європа";
+"Americas" = "Америка";
+"China (phone number)" = "Китай (номер телефону)";
+"EcoFlow sign-in worked but sent no user ID" = "Вхід в EcoFlow виконано, але ID користувача не отримано";
+"EcoFlow sign-in failed: %@" = "Не вдалося ввійти в EcoFlow: %@";
+"EcoFlow sign-in failed (server error)" = "Не вдалося ввійти в EcoFlow (помилка сервера)";
+
+/* HistoryChartView.swift */
+"In" = "Вхід";
+"Out" = "Вихід";
+"Battery" = "Батарея";
+"Range" = "Період";
+"Collecting data…" = "Збирання даних…";
+"In %@" = "Вхід %@";
+"Out %@" = "Вихід %@";
+"Battery %lld%%" = "Батарея %lld%%";
+
+/* MenuView.swift */
+"AC mode" = "Режим AC";
+"Refresh now" = "Оновити зараз";
+"Settings…" = "Параметри…";
+"Quit Bluetti Monitor" = "Вийти з Bluetti Monitor";
+"AC output" = "Вихід AC";
+"DC / USB output" = "Вихід DC / USB";
+"Turn off AC output?" = "Вимкнути вихід AC?";
+"Everything plugged into the AC sockets loses power (now %@)." = "Усе, що ввімкнено в розетки AC, залишиться без живлення (зараз %@).";
+"Turn off DC / USB output?" = "Вимкнути вихід DC / USB?";
+"Everything plugged into the 12 V and USB ports loses power (now %@)." = "Усе, що підключено до портів 12 В і USB, залишиться без живлення (зараз %@).";
+"Turn Off" = "Вимкнути";
+"Cancel" = "Скасувати";
+
+/* Photos.swift */
+"bad image URL" = "неправильна URL-адреса зображення";
+"no product image" = "немає зображення продукту";
+"HTTP %lld for %@" = "HTTP %lld для %@";
+
+/* PowerFlowView.swift */
+"Solar / DC" = "Сонце / DC";
+"Battery %lld percent. Solar %@, grid %@, DC output %@, AC output %@." = "Заряд батареї: %lld відс. Сонце %@, мережа %@, вихід DC %@, вихід AC %@.";
+"No data" = "Немає даних";
+"Grid off" = "Мережі немає";
+"Grid · %@" = "Мережа · %@";
+"Grid" = "Мережа";
+"Full" = "Заряджено";
+"to full" = "до повного";
+"left" = "залишилось";
+
+/* SettingsView.swift */
+"Station" = "Станція";
+"General" = "Загальні";
+"Power station" = "Зарядна станція";
+"Updates" = "Оновлення";
+"Picture" = "Зображення";
+"Forget" = "Забути";
+"Automatic" = "Автоматично";
+"Uses the first supported power station found nearby" = "Використовується перша підтримувана станція, знайдена поблизу";
+"Don't know it? Sign in once and the app finds it. The password is not kept." = "Не знаєте його? Увійдіть один раз, і застосунок знайде його сам. Пароль не зберігається.";
+"Sign in to EcoFlow…" = "Увійти в EcoFlow…";
+"Scan failed: %@" = "Помилка пошуку: %@";
+"No supported power stations found" = "Підтримуваних станцій не знайдено";
+"Press Scan to look for power stations" = "Натисніть «Шукати», щоб знайти станції";
+"Scanning…" = "Пошук…";
+"Use" = "Вибрати";
+"signal %lld dBm" = "сигнал %lld дБм";
+"encrypted, read-only" = "зашифрована, лише читання";
+"needs the %@" = "потрібно: %@";
+"Nearby" = "Поблизу";
+"Scan" = "Шукати";
+"The station accepts one Bluetooth connection at a time. Close its phone app before scanning." = "Станція приймає лише одне з’єднання Bluetooth одночасно. Перед пошуком закрийте її застосунок на телефоні.";
+"Update every %lld s" = "Оновлювати кожні %lld с";
+"Stay connected" = "Не розривати з’єднання";
+"Faster and lighter. The BLUETTI phone app cannot connect while this is on." = "Швидше й економніше. Поки це ввімкнено, застосунок BLUETTI на телефоні не зможе підключитися.";
+"Official product photo" = "Офіційне фото продукту";
+"Downloaded once from BLUETTI’s web shop (bluettipower.com) and cached." = "Завантажується один раз з інтернет-магазину BLUETTI (bluettipower.com) і зберігається в кеші.";
+"Remove" = "Видалити";
+"Choose…" = "Вибрати…";
+"Your own picture" = "Власне зображення";
+"A photo of your own station instead" = "Натомість фото вашої станції";
+"Your EcoFlow account's user ID" = "ID користувача вашого облікового запису EcoFlow";
+"32 characters, from the DJI Home app" = "32 символи, із застосунку DJI Home";
+"Optional: most stations work without it" = "Необов’язково: більшість станцій працює без нього";
+"Sign in to EcoFlow" = "Вхід в EcoFlow";
+"Only to find your user ID, which the station asks for on every connection. The password is sent once to EcoFlow and not saved." = "Лише щоб дізнатися ваш ID користувача, який станція запитує під час кожного підключення. Пароль надсилається в EcoFlow один раз і не зберігається.";
+"Email" = "Ел. пошта";
+"Password" = "Пароль";
+"Region" = "Регіон";
+"Sign in" = "Увійти";
+"Menu bar" = "Смуга меню";
+"Show power" = "Показувати потужність";
+"Total input and output next to the battery level, e.g. +1650 −450 W" = "Сумарні вхід і вихід поруч із рівнем заряду, напр. +1650 −450 Вт";
+"Show grid voltage" = "Показувати напругу мережі";
+"e.g. 229 V, while the grid is on. Not every model reports it." = "напр. 229 В, поки є мережа. Не всі моделі її передають.";
+"Launch at login" = "Запускати під час входу";
+
+/* StationMonitor.swift */
+"No supported power station found nearby" = "Поблизу не знайдено підтримуваної станції";
+"Power station not found nearby" = "Станцію поблизу не знайдено";
+"Unsupported model: %@" = "Модель не підтримується: %@";
+"Enter the %@ in Settings" = "Укажіть у Параметрах: %@";
+"Unsupported brand" = "Бренд не підтримується";
+"Output switching is not supported on encrypted stations yet" = "Перемикання виходів на зашифрованих станціях поки не підтримується";
+"%@ output cannot be switched on this model" = "На цій моделі не можна перемикати вихід %@";
+
+/* Brands.swift */
+"EcoFlow user ID" = "ID користувача EcoFlow";
+"DJI pair key" = "Ключ сполучення DJI";
+"Jackery Bluetooth key" = "Ключ Bluetooth Jackery";
+
+/* Station.swift */
+"%.0f V" = "%.0f В";
+"Off" = "Вимк.";
+"Inverter (from battery)" = "Інвертор (від батареї)";
+"Grid passthrough" = "Пряме живлення від мережі";
+"Load matching" = "Підлаштування під навантаження";
+"%.0f kW" = "%.0f кВт";
+"%.1f kW" = "%.1f кВт";
+"%lld W" = "%lld Вт";
+"%lld min" = "%lld хв";
+"%lld h %lld min" = "%lld год %lld хв";
+"%lld h" = "%lld год";

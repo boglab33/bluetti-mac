@@ -1,0 +1,2 @@
+/* English is the source language: keys are the English text. This file only makes English
+   an available localization, so macOS picks it over others for English users. */

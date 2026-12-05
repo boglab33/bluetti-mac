@@ -1,0 +1,166 @@
+/* Bluetti Monitor: ja */
+
+/* AppModel.swift */
+"AC" = "AC";
+"DC / USB" = "DC / USB";
+"The power station did not confirm switching %@ on." = "ポータブル電源が %@ のオンを確認しませんでした。";
+"The power station did not confirm switching %@ off." = "ポータブル電源が %@ のオフを確認しませんでした。";
+"Could not switch the %@ output: %@" = "%@出力を切り替えられませんでした: %@";
+"Connecting…" = "接続中…";
+"Updated %@" = "%@に更新";
+"%lld s ago" = "%lld秒前";
+"%lld min ago" = "%lld分前";
+"%lld h ago" = "%lld時間前";
+"Not connected" = "未接続";
+"%@ · last data %@" = "%@ · 最終データ: %@";
+"+%lld −%lld W" = "+%lld −%lld W";
+"Could not change “Launch at login”: %@" = "「ログイン時に開く」を変更できませんでした: %@";
+
+/* Bluetooth.swift */
+"Bluetooth is off" = "Bluetoothがオフです";
+"No Bluetooth permission. Allow Bluetti Monitor in System Settings → Privacy & Security → Bluetooth." = "Bluetoothの使用が許可されていません。システム設定 → プライバシーとセキュリティ → Bluetooth で Bluetti Monitor を許可してください。";
+"This Mac has no Bluetooth LE" = "このMacはBluetooth LEに対応していません";
+"Bluetooth not ready" = "Bluetoothの準備ができていません";
+"Cannot connect: the power station did not answer" = "接続できません: ポータブル電源から応答がありません";
+"Cannot connect: %@" = "接続できません: %@";
+"Not a Bluetti device (GATT service missing)" = "Bluettiのデバイスではありません(GATTサービスがありません)";
+"Connection lost" = "接続が切断されました";
+"Encryption handshake did not finish" = "暗号化のハンドシェイクが完了しませんでした";
+"Request already in flight" = "リクエストはすでに処理中です";
+"Encrypted stations are read-only in this version" = "このバージョンでは、暗号化された電源は読み取り専用です";
+"No response from the power station" = "ポータブル電源から応答がありません";
+"Message too long for this Bluetooth link" = "メッセージがこのBluetooth接続には長すぎます";
+"Closed" = "閉じました";
+"Encryption handshake failed: %@" = "暗号化のハンドシェイクに失敗しました: %@";
+"Not a Bluetti device (characteristics missing)" = "Bluettiのデバイスではありません(キャラクタリスティックがありません)";
+"Cannot subscribe: %@" = "通知を購読できません: %@";
+"Write failed: %@" = "書き込みに失敗しました: %@";
+
+/* DriverLink.swift */
+"The station's Bluetooth service is missing" = "電源のBluetoothサービスがありません";
+"The power station did not answer the handshake" = "ポータブル電源がハンドシェイクに応答しませんでした";
+"No data from the power station" = "ポータブル電源からデータがありません";
+"The station's Bluetooth characteristics are missing" = "電源のBluetoothキャラクタリスティックがありません";
+
+/* EcoFlowAccount.swift */
+"Global" = "グローバル";
+"Europe" = "ヨーロッパ";
+"Americas" = "アメリカ";
+"China (phone number)" = "中国(電話番号)";
+"EcoFlow sign-in worked but sent no user ID" = "EcoFlowへのサインインは成功しましたが、ユーザーIDが返されませんでした";
+"EcoFlow sign-in failed: %@" = "EcoFlowへのサインインに失敗しました: %@";
+"EcoFlow sign-in failed (server error)" = "EcoFlowへのサインインに失敗しました(サーバーエラー)";
+
+/* HistoryChartView.swift */
+"In" = "入力";
+"Out" = "出力";
+"Battery" = "バッテリー";
+"Range" = "期間";
+"Collecting data…" = "データを収集中…";
+"In %@" = "入力 %@";
+"Out %@" = "出力 %@";
+"Battery %lld%%" = "バッテリー %lld%%";
+
+/* MenuView.swift */
+"AC mode" = "ACモード";
+"Refresh now" = "今すぐ更新";
+"Settings…" = "設定…";
+"Quit Bluetti Monitor" = "Bluetti Monitorを終了";
+"AC output" = "AC出力";
+"DC / USB output" = "DC / USB出力";
+"Turn off AC output?" = "AC出力をオフにしますか?";
+"Everything plugged into the AC sockets loses power (now %@)." = "ACコンセントに接続されている機器はすべて電力が切れます(現在 %@)。";
+"Turn off DC / USB output?" = "DC / USB出力をオフにしますか?";
+"Everything plugged into the 12 V and USB ports loses power (now %@)." = "12 VポートとUSBポートに接続されている機器はすべて電力が切れます(現在 %@)。";
+"Turn Off" = "オフにする";
+"Cancel" = "キャンセル";
+
+/* Photos.swift */
+"bad image URL" = "画像のURLが正しくありません";
+"no product image" = "商品画像がありません";
+"HTTP %lld for %@" = "%2$@ のHTTP %1$lld";
+
+/* PowerFlowView.swift */
+"Solar / DC" = "ソーラー / DC";
+"Battery %lld percent. Solar %@, grid %@, DC output %@, AC output %@." = "バッテリー %lld パーセント。ソーラー %@、商用電源 %@、DC出力 %@、AC出力 %@。";
+"No data" = "データなし";
+"Grid off" = "商用電源なし";
+"Grid · %@" = "商用電源 · %@";
+"Grid" = "商用電源";
+"Full" = "満充電";
+"to full" = "満充電まで";
+"left" = "残り";
+
+/* SettingsView.swift */
+"Station" = "ポータブル電源";
+"General" = "一般";
+"Power station" = "ポータブル電源";
+"Updates" = "更新";
+"Picture" = "画像";
+"Forget" = "登録解除";
+"Automatic" = "自動";
+"Uses the first supported power station found nearby" = "近くで最初に見つかった対応ポータブル電源を使用します";
+"Don't know it? Sign in once and the app finds it. The password is not kept." = "わからない場合は、一度サインインすればアプリが見つけます。パスワードは保存されません。";
+"Sign in to EcoFlow…" = "EcoFlowにサインイン…";
+"Scan failed: %@" = "スキャンに失敗しました: %@";
+"No supported power stations found" = "対応するポータブル電源が見つかりません";
+"Press Scan to look for power stations" = "「スキャン」を押してポータブル電源を探します";
+"Scanning…" = "スキャン中…";
+"Use" = "使用";
+"signal %lld dBm" = "信号 %lld dBm";
+"encrypted, read-only" = "暗号化済み・読み取り専用";
+"needs the %@" = "%@が必要";
+"Nearby" = "近くのデバイス";
+"Scan" = "スキャン";
+"The station accepts one Bluetooth connection at a time. Close its phone app before scanning." = "電源が受け付けるBluetooth接続は一度に1つだけです。スキャンする前に、スマートフォンの専用アプリを閉じてください。";
+"Update every %lld s" = "%lld秒ごとに更新";
+"Stay connected" = "接続を維持";
+"Faster and lighter. The BLUETTI phone app cannot connect while this is on." = "より高速で軽量です。オンの間は、BLUETTIのスマートフォンアプリは接続できません。";
+"Official product photo" = "公式の製品写真";
+"Downloaded once from BLUETTI’s web shop (bluettipower.com) and cached." = "BLUETTIのオンラインショップ(bluettipower.com)から一度だけダウンロードし、キャッシュします。";
+"Remove" = "削除";
+"Choose…" = "選択…";
+"Your own picture" = "自分の画像";
+"A photo of your own station instead" = "代わりに、お持ちの電源の写真を使用します";
+"Your EcoFlow account's user ID" = "EcoFlowアカウントのユーザーID";
+"32 characters, from the DJI Home app" = "32文字。DJI Homeアプリで確認できます";
+"Optional: most stations work without it" = "任意: ほとんどの電源は不要です";
+"Sign in to EcoFlow" = "EcoFlowにサインイン";
+"Only to find your user ID, which the station asks for on every connection. The password is sent once to EcoFlow and not saved." = "電源が接続のたびに要求するユーザーIDを調べるためだけに使います。パスワードはEcoFlowに一度送信されるだけで、保存されません。";
+"Email" = "メールアドレス";
+"Password" = "パスワード";
+"Region" = "地域";
+"Sign in" = "サインイン";
+"Menu bar" = "メニューバー";
+"Show power" = "電力を表示";
+"Total input and output next to the battery level, e.g. +1650 −450 W" = "バッテリー残量の横に入出力の合計を表示します(例: +1650 −450 W)";
+"Show grid voltage" = "商用電源の電圧を表示";
+"e.g. 229 V, while the grid is on. Not every model reports it." = "例: 229 V(商用電源がオンの間)。すべての機種が対応しているわけではありません。";
+"Launch at login" = "ログイン時に開く";
+
+/* StationMonitor.swift */
+"No supported power station found nearby" = "近くに対応するポータブル電源が見つかりません";
+"Power station not found nearby" = "近くにポータブル電源が見つかりません";
+"Unsupported model: %@" = "非対応のモデル: %@";
+"Enter the %@ in Settings" = "設定で%@を入力してください";
+"Unsupported brand" = "非対応のブランド";
+"Output switching is not supported on encrypted stations yet" = "暗号化された電源では、出力の切り替えにはまだ対応していません";
+"%@ output cannot be switched on this model" = "このモデルでは%@出力を切り替えられません";
+
+/* Brands.swift */
+"EcoFlow user ID" = "EcoFlowユーザーID";
+"DJI pair key" = "DJIペアリングキー";
+"Jackery Bluetooth key" = "JackeryのBluetoothキー";
+
+/* Station.swift */
+"%.0f V" = "%.0f V";
+"Off" = "オフ";
+"Inverter (from battery)" = "インバーター(バッテリー駆動)";
+"Grid passthrough" = "商用電源パススルー";
+"Load matching" = "負荷追従";
+"%.0f kW" = "%.0f kW";
+"%.1f kW" = "%.1f kW";
+"%lld W" = "%lld W";
+"%lld min" = "%lld分";
+"%lld h %lld min" = "%lld時間%lld分";
+"%lld h" = "%lld時間";
