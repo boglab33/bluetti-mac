@@ -40,8 +40,8 @@ Works fully with Bluetti models without BLE encryption (AC200PL, AC200M, AC300, 
 and others; register maps for all 29 models in [bluetti-bt-lib](https://pypi.org/project/bluetti-bt-lib/)
 are included). Stations whose newer firmware encrypts Bluetooth (e.g. AC180, AC70, Elite 200 V2)
 are read-only: the app shows their readings but has no output switches for them. The Elite 200 V2
-(Bluetooth name `PR200V2…` or `E200V2…`) comes from unmerged bluetti-bt-lib pull requests and has
-not been checked against a real unit yet.
+(Bluetooth name `PR200V2…` or `E200V2…`) comes from unmerged bluetti-bt-lib pull requests and was
+tested by a contributor on a real unit.
 Unofficial, not affiliated with BLUETTI.
 
 Requires macOS 14 (Sonoma) or later.
