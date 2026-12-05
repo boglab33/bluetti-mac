@@ -25,12 +25,12 @@ with a battery forecast: [the `ukraine` branch](https://github.com/boglab33/blue
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/menu.png" width="380" alt="Menu: power-flow diagram with grid input, AC and DC/USB output around the battery ring at 100 %, history chart, AC mode and output switches">
+  <img src="docs/screenshots/menu.png" width="380" alt="Menu: power-flow diagram with grid input, AC and DC/USB output around the battery ring at 69 %, 24-hour history chart, AC mode and output switches">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/settings.png" width="380" alt="Settings: selected power station, Bluetooth scan, update interval, stay connected, menu bar power and grid voltage, picture, launch at login">
+  <img src="docs/screenshots/settings.png" width="380" alt="Settings, Station tab: selected power station with its photo, Bluetooth scan, update interval, stay connected, picture">
   <br>
-  <em>Left: click the menu bar item. Here the station passes grid power straight through to the AC
-  sockets while the battery stays full. Right: settings.</em>
+  <em>Left: click the menu bar item. Here the station charges from the grid and passes it through
+  to the AC sockets at the same time. Right: settings.</em>
 </p>
 
 ## What it does
