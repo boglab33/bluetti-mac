@@ -61,7 +61,8 @@ and [download](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.1-ua).
   update interval (default 3 s), stay connected or connect per reading, power and grid voltage in the menu bar,
   the station's picture (built-in symbol, the official product photo, or your own), launch at login.
 - **Languages**: English, Ukrainian, German, French, Spanish, Italian, Polish, Portuguese (Brazil),
-  Japanese and Chinese (Simplified), following the language set in macOS. Translations live in
+  Russian, Japanese and Chinese (Simplified), following the language set in macOS or the one picked in
+  Settings → General. Translations live in
   `Resources/Localization`; `tools/check_strings.py` lists what is missing after a change.
 - **History**: every reading for the last hour and one-minute averages for 24 hours, kept in
   `~/Library/Application Support/BluettiMonitor/history.json`.
