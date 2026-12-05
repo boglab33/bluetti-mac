@@ -16,6 +16,7 @@
         <string>pt-BR</string>
         <string>ja</string>
         <string>zh-Hans</string>
+        <string>ru</string>
     </array>
     <key>CFBundleName</key>
     <string>Bluetti Monitor</string>
