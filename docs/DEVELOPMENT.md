@@ -13,7 +13,7 @@ Read this together with the [README](../README.md).
 | `BluettiCore` (protocol, register maps, reading, ETA, history, BLE encryption) | Builds and passes 15 test cases on Linux (Swift 6.2, Docker `swift:6.2-noble`) and on macOS (Swift 6.3.2). Expected values come from the GNOME extension, which works against a real AC200PL, and for the encryption from bluetti-bt-lib's own code. |
 | Encrypted stations (read-only) | The key exchange and AES framing are verified only by unit tests and a simulated station, not on a real encrypted unit. The Elite 200 V2 register map (`ExtraDevices.swift`) is unverified too. |
 | `BluettiMonitor` (macOS app: CoreBluetooth, SwiftUI, Charts) | Builds on macOS (Xcode, Swift 6.3.2) with no errors or warnings. `Bluetooth.swift` routes encrypted stations through `EncryptedSession`, and the app hides the output switches for them (section 3). |
-| `scripts/build-app.sh` | Works, including `UNIVERSAL=1` (arm64 + x86_64). v1.0 to v1.2.0 were released from it (ad-hoc signed, not notarized). |
+| `scripts/build-app.sh` | Works, including `UNIVERSAL=1` (arm64 + x86_64). v1.0 to v1.3.0 were released from it (ad-hoc signed, not notarized). |
 | CI workflow (`.github/workflows/build.yml`) | Not in the repository yet: the GitHub token used for the first push lacked the `workflow` scope. Content is in section 9. |
 | Real-device test on macOS | Partly done with an AC200PL: auto-detect, Bluetooth permission, menu bar text, power-flow diagram, history chart and AC mode work. The rest of the checklist in section 7 (output switching, out-of-range recovery, *Stay connected* off, launch at login, dark mode) is not checked yet. |
 
