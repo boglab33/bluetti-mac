@@ -1,0 +1,137 @@
+/* Bluetti Monitor: uk, outage schedule (ukraine branch) */
+
+/* AppModel.swift */
+"Queue %@" = "Черга %@";
+"Grid off until %@" = "Світла немає до %@";
+"Next outage %@" = "Наступне відключення %@";
+"Grid off, not on the schedule" = "Світла немає, поза графіком";
+"From %lld %% at %@: ~%@ at %@" = "Від %lld %% о %@: ~%@ при %@";
+"Battery until ~%@" = "Батареї вистачить до ~%@";
+"Battery is not running down" = "Батарея не розряджається";
+"enough" = "вистачить";
+"unknown when the grid is back" = "невідомо, коли повернуть світло";
+"cutting it close" = "впритул";
+"not enough" = "не вистачить";
+"No data from the station" = "Немає даних від станції";
+"Loading the schedule…" = "Завантаження графіка…";
+"No schedule" = "Графіка немає";
+"tomorrow %@" = "завтра %@";
+"No outages scheduled" = "Відключень не заплановано";
+"Could not load: %@" = "Не вдалося завантажити: %@";
+"Updated %@ · today and tomorrow" = "Оновлено %@ · сьогодні й завтра";
+"Updated %@ · tomorrow is not published yet" = "Оновлено %@ · на завтра ще не опубліковано";
+"last try failed: %@" = "остання спроба не вдалася: %@";
+"Not loaded yet" = "Ще не завантажено";
+"Saved earlier" = "Збережено раніше";
+
+/* MenuView.swift */
+"View" = "Вигляд";
+"Outages" = "Відключення";
+
+/* OutageSchedule.swift */
+"Not found" = "Не знайдено";
+"No queue for this address" = "Для цієї адреси немає черги";
+"This address is not in the operator's list" = "Цієї адреси немає в списку оператора";
+"No house %@ on this street in the operator's list" = "Будинку %@ на цій вулиці немає в списку оператора";
+"Different queues in this building (%@); most use %@. Check yours by personal account." = "У цьому будинку різні черги (%@); у більшості — %@. Перевірте свою за особовим рахунком.";
+"No queue for this building" = "Для цього будинку немає черги";
+"This house is not in the hourly schedule" = "Цього будинку немає в графіку погодинних відключень";
+"This address has several connections with different queues. Check yours by personal account on poe.pl.ua." = "За цією адресою кілька підключень з різними чергами. Перевірте свою за особовим рахунком на poe.pl.ua.";
+"Nothing found for this address" = "За цією адресою нічого не знайдено";
+
+/* ScheduleView.swift */
+"Emergency outages" = "Аварійні відключення";
+"Day" = "День";
+"Today" = "Сьогодні";
+"Tomorrow" = "Завтра";
+"24-hour ring" = "Коло на 24 години";
+"Strips for today and tomorrow" = "Смуги на сьогодні й завтра";
+"Emergency" = "Аварійні";
+"the schedule may not apply" = "графік може не діяти";
+"No outages" = "Без відключень";
+"planned tomorrow" = "за графіком на завтра";
+"without power tomorrow" = "без світла завтра";
+"until the outage" = "до відключення";
+"until power is back" = "до появи світла";
+"Power on" = "Світло є";
+"Power off" = "Світла немає";
+"no more outages planned" = "відключень більше не заплановано";
+"until the end of the schedule" = "до кінця графіка";
+"not published yet" = "ще не опубліковано";
+"No outages planned" = "Відключень не заплановано";
+"Off %@, up to %@" = "Без світла від %@ до %@";
+"Off %@" = "Без світла %@";
+"Tomorrow's schedule is not published yet" = "Графік на завтра ще не опубліковано";
+"No schedule for today" = "Графіка на сьогодні немає";
+"back by %@" = "увімкнуть до %@";
+"Outage" = "Відключення";
+"Maybe" = "Можливо";
+"no outages" = "без відключень";
+"off %@–%@" = "без світла %@–%@";
+"off %@" = "без світла %@";
+"Not published yet" = "Ще не опубліковано";
+
+/* SettingsView.swift */
+"Planned outages" = "Планові відключення";
+"Shows the schedule in the menu. The battery icon turns green if it lasts until the grid is back, yellow if it is close, red if it does not." = "Показує графік у меню. Значок батареї стає зеленим, якщо заряду вистачить до появи світла, жовтим — якщо впритул, червоним — якщо не вистачить.";
+"Your queue" = "Ваша черга";
+"Find by address…" = "Знайти за адресою…";
+"Operator's site" = "Сайт оператора";
+"Schedule" = "Графік";
+"Find your queue" = "Знайдіть свою чергу";
+"Filter" = "Фільтр";
+"Start typing" = "Почніть вводити";
+"Change" = "Змінити";
+"Type a few letters" = "Введіть кілька літер";
+"Nothing found" = "Нічого не знайдено";
+"Looking up the queue…" = "Пошук черги…";
+"Use this queue" = "Вибрати цю чергу";
+
+/* OutageSources.swift */
+"Schedule data: OE_OUTAGE_DATA · report a wrong schedule in t.me/OUTAGE_CHAT" = "Дані графіка: OE_OUTAGE_DATA · про помилки в графіку пишіть у t.me/OUTAGE_CHAT";
+"Schedule data: outage-data-ua (scraped from the DTEK site)" = "Дані графіка: outage-data-ua (зібрано з сайту ДТЕК)";
+"Kyiv" = "Київ";
+"DTEK Kyiv Electric Networks (YASNO)" = "ДТЕК Київські електромережі (YASNO)";
+"Kyiv region" = "Київська область";
+"DTEK Kyiv Regional Electric Networks" = "ДТЕК Київські регіональні електромережі";
+"Dnipro region (DTEK)" = "Дніпропетровська область (ДТЕК)";
+"DTEK Dnipro Electric Networks (YASNO)" = "ДТЕК Дніпровські електромережі (YASNO)";
+"Dnipro region (CEK)" = "Дніпропетровська область (ЦЕК)";
+"CEK (YASNO)" = "ЦЕК (YASNO)";
+"Odesa region" = "Одеська область";
+"DTEK Odesa Electric Networks" = "ДТЕК Одеські електромережі";
+"Lviv region" = "Львівська область";
+"Lvivoblenergo" = "Львівобленерго";
+"Poltava region" = "Полтавська область";
+"Poltavaoblenergo" = "Полтаваобленерго";
+"Mykolaiv region" = "Миколаївська область";
+"Mykolaivoblenergo" = "Миколаївобленерго";
+"Ternopil region" = "Тернопільська область";
+"Ternopiloblenergo" = "Тернопільобленерго";
+"Zakarpattia region" = "Закарпатська область";
+"Zakarpattiaoblenergo" = "Закарпаттяобленерго";
+"Ivano-Frankivsk region" = "Івано-Франківська область";
+"Prykarpattiaoblenergo" = "Прикарпаттяобленерго";
+"Zhytomyr region" = "Житомирська область";
+"Zhytomyroblenergo" = "Житомиробленерго";
+"Khmelnytskyi region" = "Хмельницька область";
+"Khmelnytskoblenergo" = "Хмельницькобленерго";
+"Rivne region" = "Рівненська область";
+"Rivneoblenergo" = "Рівнеобленерго";
+"Zaporizhzhia region" = "Запорізька область";
+"Zaporizhzhiaoblenergo" = "Запоріжжяобленерго";
+"Kharkiv region" = "Харківська область";
+"Kharkivoblenergo" = "Харківобленерго";
+"Chernihiv region" = "Чернігівська область";
+"Chernihivoblenergo" = "Чернігівобленерго";
+"Cherkasy region" = "Черкаська область";
+"Cherkasyoblenergo" = "Черкасиобленерго";
+"The operator has switched to emergency outages; the schedule does not apply." = "Оператор перейшов на аварійні відключення; графік не діє.";
+
+/* OutageSchedule.swift */
+"City" = "Місто";
+"Street" = "Вулиця";
+"House" = "Будинок";
+"District" = "Район";
+"Town" = "Населений пункт";
+"Branch" = "Філія";

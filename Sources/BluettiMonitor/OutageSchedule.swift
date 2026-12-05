@@ -97,6 +97,8 @@ struct LookupItem: Identifiable, Hashable {
 /// City → street → house (some operators add a district first) → queue.
 @MainActor
 protocol AddressLookup: AnyObject {
+    /// Step names, shown translated in the address sheet (tools/check_strings.py reads these):
+    /// loc("City") loc("Street") loc("House") loc("District") loc("Town") loc("Branch")
     var steps: [String] { get }
     /// Whether a step lists everything at once (filtered locally) rather than searching as you type.
     func listsAll(step: Int) -> Bool
