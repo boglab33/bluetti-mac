@@ -311,7 +311,7 @@ struct ScheduleStrips: View {
                 .frame(height: 12)
             }
             HStack(spacing: 14) {
-                legend(.flowGreen, "Power")
+                legend(.flowGreen, "Power on")
                 legend(Color.primary.opacity(0.5), "Outage")
                 legend(.flowOrange, "Maybe")
             }
