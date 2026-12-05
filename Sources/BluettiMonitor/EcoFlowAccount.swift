@@ -13,10 +13,10 @@ enum EcoFlowAccount {
         var id: String { rawValue }
         var name: String {
             switch self {
-            case .global: "Global"
-            case .europe: "Europe"
-            case .americas: "Americas"
-            case .china: "China (phone number)"
+            case .global: String(localized: "Global")
+            case .europe: String(localized: "Europe")
+            case .americas: String(localized: "Americas")
+            case .china: String(localized: "China (phone number)")
             }
         }
     }

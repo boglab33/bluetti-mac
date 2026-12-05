@@ -5,7 +5,7 @@ import BluettiCore
 import Charts
 import SwiftUI
 
-private let ranges: [(Double, String)] = [(15 * 60, "15 min"), (3600, "1 h"), (24 * 3600, "24 h")]
+private let ranges: [(Double, Int)] = [(15 * 60, 15), (3600, 60), (24 * 3600, 24 * 60)]
 
 /// What the chart shows: the points inside the range ending at `end`.
 struct ChartData: Equatable {
@@ -41,7 +41,7 @@ struct HistoryChartView: View {
                 legend("Battery", .flowBlue)
                 Spacer()
                 Picker("Range", selection: $range) {
-                    ForEach(ranges.indices, id: \.self) { i in Text(ranges[i].1).tag(ranges[i].0) }
+                    ForEach(ranges.indices, id: \.self) { i in Text(formatMinutes(ranges[i].1)).tag(ranges[i].0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -59,7 +59,7 @@ struct HistoryChartView: View {
         }
     }
 
-    private func legend(_ title: String, _ color: Color) -> some View {
+    private func legend(_ title: LocalizedStringKey, _ color: Color) -> some View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 8, height: 8)
             Text(title).font(.caption)

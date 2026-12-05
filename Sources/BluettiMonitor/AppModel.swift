@@ -226,12 +226,15 @@ final class AppModel: ObservableObject {
         busy = true
         Task { @MainActor in
             defer { busy = false }
-            let name = output == .ac ? "AC" : "DC / USB"
+            let name = output == .ac ? String(localized: "AC") : String(localized: "DC / USB")
             do {
                 let ok = try await monitor.setOutput(output, on: on)
-                if !ok { showAlert("The power station did not confirm switching \(name) \(on ? "on" : "off").") }
+                if !ok {
+                    showAlert(on ? String(localized: "The power station did not confirm switching \(name) on.")
+                                 : String(localized: "The power station did not confirm switching \(name) off."))
+                }
             } catch {
-                showAlert("Could not switch the \(name) output: \(error.localizedDescription)")
+                showAlert(String(localized: "Could not switch the \(name) output: \(error.localizedDescription)"))
             }
         }
     }
@@ -253,19 +256,19 @@ final class AppModel: ObservableObject {
     }
 
     var status: String {
-        if starting && reading == nil { return "Connecting…" }
+        if starting && reading == nil { return String(localized: "Connecting…") }
         let age = reading.map { formatAge(now.timeIntervalSince($0.updated)) }
         if !connected {
-            let base = error ?? "Not connected"
-            return age.map { "\(base) · last data \($0)" } ?? base
+            let base = error ?? String(localized: "Not connected")
+            return age.map { String(localized: "\(base) · last data \($0)") } ?? base
         }
-        return "Updated \(age ?? "—")"
+        return String(localized: "Updated \(age ?? "—")")
     }
 
     private func formatAge(_ s: TimeInterval) -> String {
-        if s < 60 { return "\(max(0, Int(s.rounded()))) s ago" }
-        if s < 3600 { return "\(Int((s / 60).rounded())) min ago" }
-        return "\(Int((s / 3600).rounded())) h ago"
+        if s < 60 { return String(localized: "\(max(0, Int(s.rounded()))) s ago") }
+        if s < 3600 { return String(localized: "\(Int((s / 60).rounded())) min ago") }
+        return String(localized: "\(Int((s / 3600).rounded())) h ago")
     }
 
     /// SF Symbol for the menu bar.
@@ -285,7 +288,7 @@ final class AppModel: ObservableObject {
         guard let r = reading, let soc = r.soc else { return "—" }
         var text = "\(Int(soc))%"
         if showPower && (r.totalIn > 0 || r.totalOut > 0) {
-            text += "  +\(Int(r.totalIn.rounded())) −\(Int(r.totalOut.rounded())) W"
+            text += "  " + String(localized: "+\(Int(r.totalIn.rounded())) −\(Int(r.totalOut.rounded())) W")
         }
         // Only while the grid is there: "0 V" during an outage tells nothing the icon does not.
         if showVoltage, let v = r.gridVoltage, v >= 1 { text += "  \(formatVoltage(v))" }
@@ -552,7 +555,7 @@ final class AppModel: ObservableObject {
             do {
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             } catch {
-                showAlert("Could not change “Launch at login”: \(error.localizedDescription)")
+                showAlert(String(localized: "Could not change “Launch at login”: \(error.localizedDescription)"))
             }
             objectWillChange.send()
         }

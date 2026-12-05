@@ -43,8 +43,8 @@ private struct StationSettings: View {
                     }
                     .frame(width: 48, height: 48)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(model.deviceID.isEmpty ? "Automatic" : "\(model.brand.displayName) \(model.deviceModel)")
-                        Text(model.deviceID.isEmpty ? "Uses the first supported power station found nearby"
+                        Text(model.deviceID.isEmpty ? String(localized: "Automatic") : "\(model.brand.displayName) \(model.deviceModel)")
+                        Text(model.deviceID.isEmpty ? String(localized: "Uses the first supported power station found nearby")
                                                     : (model.deviceName.isEmpty ? model.deviceID : model.deviceName))
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -119,7 +119,7 @@ private struct StationSettings: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Your own picture")
-                        Text(model.customImage.isEmpty ? "A photo of your own station instead"
+                        Text(model.customImage.isEmpty ? String(localized: "A photo of your own station instead")
                                                        : URL(fileURLWithPath: model.customImage).lastPathComponent)
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -136,9 +136,9 @@ private struct StationSettings: View {
     }
 
     private func stationDetails(_ s: FoundStation) -> String {
-        var parts = ["\(s.brand.displayName) \(s.model)", "signal \(s.rssi) dBm"]
-        if s.encrypted == true { parts.append("encrypted, read-only") }
-        if let kind = s.detected?.secret, kind.isRequired { parts.append("needs the \(kind.label)") }
+        var parts = ["\(s.brand.displayName) \(s.model)", String(localized: "signal \(s.rssi) dBm")]
+        if s.encrypted == true { parts.append(String(localized: "encrypted, read-only")) }
+        if let kind = s.detected?.secret, kind.isRequired { parts.append(String(localized: "needs the \(kind.label)")) }
         return parts.joined(separator: " · ")
     }
 
@@ -362,7 +362,7 @@ private struct SecretField: View {
             .onDisappear { model.setSecret(kind, text) }
     }
 
-    private var prompt: String {
+    private var prompt: LocalizedStringKey {
         switch kind {
         case .ecoflowUserID: "Your EcoFlow account's user ID"
         case .djiPairKey: "32 characters, from the DJI Home app"

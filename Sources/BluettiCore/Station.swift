@@ -99,26 +99,26 @@ func plausibleVoltage(_ v: Double?) -> Double? {
     return v
 }
 
-public func formatVoltage(_ v: Double) -> String { String(format: "%.0f V", v) }
+public func formatVoltage(_ v: Double) -> String { loc("%.0f V", v) }
 
 public let acModeNames: [String: String] = [
-    "STOP": "Off",
-    "INVERTER_OUTPUT": "Inverter (from battery)",
-    "BYPASS_OUTPUT_C": "Grid passthrough",
-    "BYPASS_OUTPUT_D": "Grid passthrough",
-    "LOAD_MATCHING": "Load matching",
+    "STOP": loc("Off"),
+    "INVERTER_OUTPUT": loc("Inverter (from battery)"),
+    "BYPASS_OUTPUT_C": loc("Grid passthrough"),
+    "BYPASS_OUTPUT_D": loc("Grid passthrough"),
+    "LOAD_MATCHING": loc("Load matching"),
 ]
 
 public func formatPower(_ w: Double?) -> String {
     guard let w else { return "—" }
     if abs(w) >= 1000 {
-        return String(format: w >= 10000 ? "%.0f kW" : "%.1f kW", w / 1000)
+        return loc(w >= 10000 ? "%.0f kW" : "%.1f kW", w / 1000)
     }
-    return "\(Int(w.rounded())) W"
+    return loc("%lld W", Int(w.rounded()))
 }
 
 public func formatMinutes(_ minutes: Int) -> String {
-    if minutes < 60 { return "\(minutes) min" }
+    if minutes < 60 { return loc("%lld min", minutes) }
     let h = minutes / 60, m = minutes % 60
-    return m > 0 ? "\(h) h \(m) min" : "\(h) h"
+    return m > 0 ? loc("%lld h %lld min", h, m) : loc("%lld h", h)
 }

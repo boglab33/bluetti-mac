@@ -202,7 +202,7 @@ private struct MenuContent: View, Equatable {
         }
     }
 
-    private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+    private func iconButton(_ symbol: String, help: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 13))
@@ -215,7 +215,7 @@ private struct MenuContent: View, Equatable {
         .accessibilityLabel(help)
     }
 
-    private func row(_ title: String, _ value: String) -> some View {
+    private func row(_ title: LocalizedStringKey, _ value: String) -> some View {
         HStack {
             Text(title).foregroundStyle(.secondary)
             Spacer()
@@ -254,14 +254,17 @@ private struct MenuContent: View, Equatable {
     }
 
     private func confirmOff(_ output: Output) -> Bool {
-        let name = output == .ac ? "AC" : "DC / USB"
-        let sockets = output == .ac ? "AC sockets" : "12 V and USB ports"
         let now = formatPower(output == .ac ? state.reading?.acOut : state.reading?.dcOut)
         let alert = NSAlert()
-        alert.messageText = "Turn off \(name) output?"
-        alert.informativeText = "Everything plugged into the \(sockets) loses power (now \(now))."
-        alert.addButton(withTitle: "Turn Off")
-        alert.addButton(withTitle: "Cancel")
+        if output == .ac {
+            alert.messageText = String(localized: "Turn off AC output?")
+            alert.informativeText = String(localized: "Everything plugged into the AC sockets loses power (now \(now)).")
+        } else {
+            alert.messageText = String(localized: "Turn off DC / USB output?")
+            alert.informativeText = String(localized: "Everything plugged into the 12 V and USB ports loses power (now \(now)).")
+        }
+        alert.addButton(withTitle: String(localized: "Turn Off"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         return alert.runModal() == .alertFirstButtonReturn
     }

@@ -8,7 +8,10 @@ import Foundation
 
 struct BLEError: LocalizedError {
     let message: String
-    init(_ message: String) { self.message = message }
+    /// A message written here, shown in the user's language.
+    init(_ message: String.LocalizationValue) { self.message = String(localized: message) }
+    /// A message from elsewhere (the system, a driver), shown as it is.
+    init(text: String) { self.message = text }
     var errorDescription: String? { message }
 }
 
@@ -18,7 +21,7 @@ final class Waiter<T> {
     private var continuation: CheckedContinuation<T, Error>?
     private var timeout: Task<Void, Never>?
 
-    func wait(timeout seconds: Double, message: String) async throws -> T {
+    func wait(timeout seconds: Double, message: String.LocalizationValue) async throws -> T {
         try await withCheckedThrowingContinuation { c in
             continuation = c
             timeout = Task { @MainActor [weak self] in

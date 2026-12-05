@@ -70,15 +70,14 @@ struct PowerFlowView: View {
     }
 
     private var accessibilityText: String {
-        guard let r = reading else { return "No data" }
-        return "Battery \(Int(r.soc ?? 0)) percent. Solar \(formatPower(r.dcIn)), grid \(formatPower(r.acIn)), "
-            + "DC output \(formatPower(r.dcOut)), AC output \(formatPower(r.acOut))."
+        guard let r = reading else { return String(localized: "No data") }
+        return String(localized: "Battery \(Int(r.soc ?? 0)) percent. Solar \(formatPower(r.dcIn)), grid \(formatPower(r.acIn)), DC output \(formatPower(r.dcOut)), AC output \(formatPower(r.acOut)).")
     }
 
     /// "Grid · 229 V", or "Grid off" when the station measures no grid voltage.
     private func gridLabel(live: Bool) -> String {
-        guard live, let v = reading?.gridVoltage else { return "Grid" }
-        return v < 1 ? "Grid off" : "Grid · \(formatVoltage(v))"
+        guard live, let v = reading?.gridVoltage else { return String(localized: "Grid") }
+        return v < 1 ? String(localized: "Grid off") : String(localized: "Grid · \(formatVoltage(v))")
     }
 
     private struct Node {
@@ -100,10 +99,10 @@ struct PowerFlowView: View {
         let fg = Color.primary
 
         let nodes = [
-            Node(value: reading?.dcIn, label: "Solar / DC", symbol: "sun.max.fill", center: CGPoint(x: m, y: m), input: true),
+            Node(value: reading?.dcIn, label: String(localized: "Solar / DC"), symbol: "sun.max.fill", center: CGPoint(x: m, y: m), input: true),
             Node(value: reading?.acIn, label: gridLabel(live: live), symbol: "powerplug.fill", center: CGPoint(x: w - m, y: m), input: true),
-            Node(value: reading?.dcOut, label: "DC / USB", symbol: "cable.connector", center: CGPoint(x: m, y: h - m), input: false),
-            Node(value: reading?.acOut, label: "AC", symbol: "poweroutlet.type.f.fill", center: CGPoint(x: w - m, y: h - m), input: false),
+            Node(value: reading?.dcOut, label: String(localized: "DC / USB"), symbol: "cable.connector", center: CGPoint(x: m, y: h - m), input: false),
+            Node(value: reading?.acOut, label: String(localized: "AC"), symbol: "poweroutlet.type.f.fill", center: CGPoint(x: w - m, y: h - m), input: false),
         ]
 
         for n in nodes {
@@ -191,9 +190,9 @@ struct PowerFlowView: View {
         var eta: (String, String)?
         if live, let e = reading?.eta {
             switch e {
-            case .charged: eta = ("Full", "")
-            case .toFull(let min): eta = (formatMinutes(min), "to full")
-            case .toEmpty(let min): eta = (formatMinutes(min), "left")
+            case .charged: eta = (String(localized: "Full"), "")
+            case .toFull(let min): eta = (formatMinutes(min), String(localized: "to full"))
+            case .toEmpty(let min): eta = (formatMinutes(min), String(localized: "left"))
             }
         }
         let big = Text(soc.map { "\(Int($0.rounded()))" } ?? "—").font(.system(size: 34, weight: .bold))
