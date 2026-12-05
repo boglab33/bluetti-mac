@@ -253,7 +253,7 @@ private struct AddressLookupSheet: View {
 
             ForEach(Array(chosen.enumerated()), id: \.offset) { i, item in
                 HStack {
-                    Text(steps[i]).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
+                    Text(loc(steps[i])).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
                     Text(item.name).lineLimit(1)
                     Spacer()
                     Button("Change") { back(to: i) }.buttonStyle(.link)
@@ -262,7 +262,7 @@ private struct AddressLookupSheet: View {
 
             if chosen.count < steps.count {
                 let step = chosen.count
-                TextField(steps[step], text: $query,
+                TextField(loc(steps[step]), text: $query,
                           prompt: Text(lookup.listsAll(step: step) ? "Filter" : "Start typing"))
                     .textFieldStyle(.roundedBorder)
                 List(options) { item in
@@ -277,7 +277,7 @@ private struct AddressLookupSheet: View {
                     if loading {
                         ProgressView().controlSize(.small)
                     } else if options.isEmpty {
-                        Text(message ?? (query.isEmpty && !lookup.listsAll(step: step) ? "Type a few letters" : "Nothing found"))
+                        Text(message ?? (query.isEmpty && !lookup.listsAll(step: step) ? String(localized: "Type a few letters") : String(localized: "Nothing found")))
                             .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding()
                     }
                 }

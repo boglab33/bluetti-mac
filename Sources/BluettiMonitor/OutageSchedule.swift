@@ -43,7 +43,7 @@ private enum HTTP {
 
 enum LookupError: LocalizedError {
     case notFound
-    var errorDescription: String? { "Not found" }
+    var errorDescription: String? { String(localized: "Not found") }
 }
 
 // MARK: - Schedules
@@ -107,6 +107,8 @@ protocol AddressLookup: AnyObject {
 
 struct LookupMessage: Error {
     let text: String
+    init(_ text: String.LocalizationValue) { self.text = String(localized: text) }
+    init(text: String) { self.text = text }
 }
 
 @MainActor
@@ -195,11 +197,11 @@ private final class YasnoLookup: AddressLookup {
         do {
             let data = try await HTTP.get(HTTP.url("\(base)/group", params(chosen)))
             guard let j = HTTP.json(data) as? [String: Any], let g = string(j["group"]) else {
-                return .failure(LookupMessage(text: "No queue for this address"))
+                return .failure(LookupMessage("No queue for this address"))
             }
             return .success("\(g).\(string(j["subgroup"]) ?? "1")")
         } catch LookupError.notFound {
-            return .failure(LookupMessage(text: "This address is not in the operator's list"))
+            return .failure(LookupMessage("This address is not in the operator's list"))
         }
     }
 }
@@ -258,7 +260,7 @@ private final class PoweronLookup: AddressLookup {
             let data = try await HTTP.get(api("pw_accounts", ["pagination": "false", "city.id": chosen[0].id,
                                                               "street.id": chosen[1].id, "buildingName": house]), json: true)
             let found = rows(data)
-            if found.isEmpty { return .failure(LookupMessage(text: "No house \(house) on this street in the operator's list")) }
+            if found.isEmpty { return .failure(LookupMessage("No house \(house) on this street in the operator's list")) }
             queues = found.compactMap { string($0["chergGpv"]) }
         } else {
             queues = streetRows.filter { r in
@@ -266,12 +268,12 @@ private final class PoweronLookup: AddressLookup {
             }.compactMap { string($0["chergGpv"]) }
         }
         let valid = queues.filter { $0.range(of: #"^\d+\.\d+$"#, options: .regularExpression) != nil }
-        guard !valid.isEmpty else { return .failure(LookupMessage(text: "No queue for this building")) }
+        guard !valid.isEmpty else { return .failure(LookupMessage("No queue for this building")) }
         // A building with several consumers: the most common queue.
         let counts = Dictionary(valid.map { ($0, 1) }, uniquingKeysWith: +)
         let best = counts.max { $0.value < $1.value }!.key
         if counts.count > 1 {
-            return .failure(LookupMessage(text: "Different queues in this building (\(sortQueues(counts.keys).joined(separator: ", "))); most use \(best). Check yours by personal account."))
+            return .failure(LookupMessage("Different queues in this building (\(sortQueues(counts.keys).joined(separator: ", "))); most use \(best). Check yours by personal account."))
         }
         return .success(best)
     }
@@ -308,7 +310,7 @@ private final class MykolaivLookup: AddressLookup {
                 return .success(q)
             }
         }
-        return .failure(LookupMessage(text: "This house is not in the hourly schedule"))
+        return .failure(LookupMessage("This house is not in the hourly schedule"))
     }
 }
 
@@ -358,15 +360,16 @@ private final class PoltavaLookup: AddressLookup {
         let request = ["cityid": chosen[1].id, "streerid": chosen[2].id, "house": chosen[3].name]
         let body = String(decoding: try JSONSerialization.data(withJSONObject: request), as: UTF8.self)
         let data = try await HTTP.post(URL(string: "\(base)/disconnectinforesult-cabinet.php")!, form: ["disconn": body])
-        guard let r = rows(data).first else { return .failure(LookupMessage(text: "Nothing found for this address")) }
+        guard let r = rows(data).first else { return .failure(LookupMessage("Nothing found for this address")) }
         if let a = string(r["gp_qnum_1"]), let b = string(r["gp_qnum_2"]), !a.isEmpty, !b.isEmpty {
             return .success("\(a).\(b)")
         }
         let text = (string(r["fn_accident_message"]) ?? "")
             .replacingOccurrences(of: #"<[^>]+>"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return .failure(LookupMessage(text: text.contains("декілька підключень")
-            ? "This address has several connections with different queues. Check yours by personal account on poe.pl.ua."
-            : (text.isEmpty ? "No queue for this address" : text)))
+        if text.contains("декілька підключень") {
+            return .failure(LookupMessage("This address has several connections with different queues. Check yours by personal account on poe.pl.ua."))
+        }
+        return .failure(text.isEmpty ? LookupMessage("No queue for this address") : LookupMessage(text: text))
     }
 }

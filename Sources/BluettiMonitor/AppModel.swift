@@ -429,39 +429,39 @@ final class AppModel: ObservableObject {
             guard let d = schedule.first(where: { $0.day == day }) else { return nil }
             return d.queues.isEmpty ? Array(repeating: .on, count: 48) : d.queues[outageQueue]
         }
-        var info = OutageInfo(title: "Queue \(outageQueue)", text: "", detail: nil, verdict: nil,
+        var info = OutageInfo(title: String(localized: "Queue \(outageQueue)"), text: "", detail: nil, verdict: nil,
                               today: slots(today), tomorrow: slots(tomorrow), dayStart: today, now: date,
                               emergency: scheduleEmergency)
         guard !schedule.isEmpty else {
-            info.text = scheduleError == nil ? "Loading the schedule…" : "No schedule"
+            info.text = scheduleError == nil ? String(localized: "Loading the schedule…") : String(localized: "No schedule")
             info.detail = scheduleError
             return info
         }
         guard let f = outageForecast else {
             let next = nextOffPeriod(periods, now: date)
-            info.text = next.map { "Next outage \(span($0))" } ?? "No outages scheduled"
-            if reading == nil || isStale { info.detail = "No data from the station" }
+            info.text = next.map { String(localized: "Next outage \(span($0))") } ?? String(localized: "No outages scheduled")
+            if reading == nil || isStale { info.detail = String(localized: "No data from the station") }
             return info
         }
         switch f.phase {
-        case .now: info.text = "Grid off until \(f.period.map { range($0.end, $0.latestEnd) } ?? "?")"
-        case .next: info.text = "Next outage \(f.period.map(span) ?? "?")"
-        case .unscheduled: info.text = "Grid off, not on the schedule"
+        case .now: info.text = String(localized: "Grid off until \(f.period.map { range($0.end, $0.latestEnd) } ?? "?")")
+        case .next: info.text = String(localized: "Next outage \(f.period.map(span) ?? "?")")
+        case .unscheduled: info.text = String(localized: "Grid off, not on the schedule")
         }
         let battery: String
         if let m = f.runtime {
             // While the grid is off, a clock time compares directly with "until 14:00".
             battery = f.phase == .next
-                ? "From \(Int(f.startSoc.rounded())) % at \(f.period.map { clock($0.start) } ?? "?"): ~\(formatMinutes(m)) at \(formatPower(f.loadW))"
-                                       : "Battery until ~\(clock(date.addingTimeInterval(Double(m) * 60)))"
+                ? String(localized: "From \(Int(f.startSoc.rounded())) % at \(f.period.map { clock($0.start) } ?? "?"): ~\(formatMinutes(m)) at \(formatPower(f.loadW))")
+                : String(localized: "Battery until ~\(clock(date.addingTimeInterval(Double(m) * 60)))")
         } else {
-            battery = "Battery is not running down"
+            battery = String(localized: "Battery is not running down")
         }
         let verdict: String
         switch f.verdict {
-        case .enough: verdict = f.phase == .unscheduled ? "" : " · enough"
-        case .tight: verdict = f.phase == .unscheduled ? " · unknown when the grid is back" : " · cutting it close"
-        case .short: verdict = " · not enough"
+        case .enough: verdict = f.phase == .unscheduled ? "" : " · " + String(localized: "enough")
+        case .tight: verdict = " · " + (f.phase == .unscheduled ? String(localized: "unknown when the grid is back") : String(localized: "cutting it close"))
+        case .short: verdict = " · " + String(localized: "not enough")
         }
         info.detail = battery + verdict
         info.verdict = f.verdict
@@ -470,8 +470,8 @@ final class AppModel: ObservableObject {
 
     /// "16:30–20:00", with "tomorrow" when it is not today.
     private func span(_ p: OffPeriod) -> String {
-        let day = kyivCalendar.isDate(p.start, inSameDayAs: Date()) ? "" : "tomorrow "
-        return day + range(p.start, p.latestEnd)
+        let r = range(p.start, p.latestEnd)
+        return kyivCalendar.isDate(p.start, inSameDayAs: Date()) ? r : String(localized: "tomorrow \(r)")
     }
 
     private func range(_ a: Date, _ b: Date) -> String {
@@ -486,13 +486,16 @@ final class AppModel: ObservableObject {
     }
 
     var scheduleStatus: String {
-        if let scheduleError, scheduleUpdated == nil { return "Could not load: \(scheduleError)" }
-        guard let updated = scheduleUpdated else { return schedule.isEmpty ? "Not loaded yet" : "Saved earlier" }
+        if let scheduleError, scheduleUpdated == nil { return String(localized: "Could not load: \(scheduleError)") }
+        guard let updated = scheduleUpdated else {
+            return schedule.isEmpty ? String(localized: "Not loaded yet") : String(localized: "Saved earlier")
+        }
         let cal = kyivCalendar
         let today = cal.startOfDay(for: Date())
         let hasTomorrow = schedule.contains { $0.day > today }
-        var text = "Updated \(clock(updated)) · " + (hasTomorrow ? "today and tomorrow" : "tomorrow is not published yet")
-        if let scheduleError { text += " · last try failed: \(scheduleError)" }
+        var text = hasTomorrow ? String(localized: "Updated \(clock(updated)) · today and tomorrow")
+                               : String(localized: "Updated \(clock(updated)) · tomorrow is not published yet")
+        if let scheduleError { text += " · " + String(localized: "last try failed: \(scheduleError)") }
         return text
     }
 

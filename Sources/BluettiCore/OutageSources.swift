@@ -50,10 +50,10 @@ public struct OutageRegion: Identifiable, Equatable, Sendable {
     public var attribution: (text: String, url: URL)? {
         guard case .dtekMirror(let url) = schedule else { return nil }
         if url.path.contains("OE_OUTAGE_DATA") {
-            return ("Schedule data: OE_OUTAGE_DATA · report a wrong schedule in t.me/OUTAGE_CHAT",
+            return (loc("Schedule data: OE_OUTAGE_DATA · report a wrong schedule in t.me/OUTAGE_CHAT"),
                     URL(string: "https://t.me/OUTAGE_CHAT")!)
         }
-        return ("Schedule data: outage-data-ua (scraped from the DTEK site)",
+        return (loc("Schedule data: outage-data-ua (scraped from the DTEK site)"),
                 URL(string: "https://github.com/uapowerguardkit/outage-data-ua")!)
     }
 }
@@ -69,60 +69,60 @@ private func powerguard(_ file: String) -> ScheduleSource {
 private func url(_ s: String) -> URL { URL(string: s)! }
 
 public let outageRegions: [OutageRegion] = [
-    OutageRegion(id: "kyiv", name: "Kyiv", operatorName: "DTEK Kyiv Electric Networks (YASNO)",
+    OutageRegion(id: "kyiv", name: loc("Kyiv"), operatorName: loc("DTEK Kyiv Electric Networks (YASNO)"),
                  schedule: .yasno(region: 25, dso: 902), address: .yasno(region: 25, dso: 902, hasCities: false),
                  lookupPage: url("https://yasno.ua/grafiki-vidklyuchen")),
-    OutageRegion(id: "kyiv-region", name: "Kyiv region", operatorName: "DTEK Kyiv Regional Electric Networks",
+    OutageRegion(id: "kyiv-region", name: loc("Kyiv region"), operatorName: loc("DTEK Kyiv Regional Electric Networks"),
                  schedule: powerguard("kyiv-region.json"), address: nil,
                  lookupPage: url("https://www.dtek-krem.com.ua/ua/shutdowns")),
-    OutageRegion(id: "dnipro", name: "Dnipro region (DTEK)", operatorName: "DTEK Dnipro Electric Networks (YASNO)",
+    OutageRegion(id: "dnipro", name: loc("Dnipro region (DTEK)"), operatorName: loc("DTEK Dnipro Electric Networks (YASNO)"),
                  schedule: .yasno(region: 3, dso: 301), address: .yasno(region: 3, dso: 301, hasCities: true),
                  lookupPage: url("https://yasno.ua/grafiki-vidklyuchen")),
-    OutageRegion(id: "dnipro-cek", name: "Dnipro region (CEK)", operatorName: "CEK (YASNO)",
+    OutageRegion(id: "dnipro-cek", name: loc("Dnipro region (CEK)"), operatorName: loc("CEK (YASNO)"),
                  schedule: .yasno(region: 3, dso: 303), address: .yasno(region: 3, dso: 303, hasCities: true),
                  lookupPage: url("https://www.cek.dp.ua")),
-    OutageRegion(id: "odesa", name: "Odesa region", operatorName: "DTEK Odesa Electric Networks",
+    OutageRegion(id: "odesa", name: loc("Odesa region"), operatorName: loc("DTEK Odesa Electric Networks"),
                  schedule: powerguard("odesa.json"), address: nil,
                  lookupPage: url("https://www.dtek-oem.com.ua/ua/shutdowns")),
-    OutageRegion(id: "lviv", name: "Lviv region", operatorName: "Lvivoblenergo",
+    OutageRegion(id: "lviv", name: loc("Lviv region"), operatorName: loc("Lvivoblenergo"),
                  schedule: yaroslav("Lvivoblenerho.json"),
                  address: .poweron(base: url("https://power-api.loe.lviv.ua"), byAccounts: true),
                  lookupPage: url("https://poweron.loe.lviv.ua")),
-    OutageRegion(id: "poltava", name: "Poltava region", operatorName: "Poltavaoblenergo",
+    OutageRegion(id: "poltava", name: loc("Poltava region"), operatorName: loc("Poltavaoblenergo"),
                  schedule: .poltava, address: .poltava,
                  lookupPage: url("https://www.poe.pl.ua/disconnection/power-outages/")),
-    OutageRegion(id: "mykolaiv", name: "Mykolaiv region", operatorName: "Mykolaivoblenergo",
+    OutageRegion(id: "mykolaiv", name: loc("Mykolaiv region"), operatorName: loc("Mykolaivoblenergo"),
                  schedule: .mykolaiv, address: .mykolaiv, lookupPage: url("https://off.energy.mk.ua")),
-    OutageRegion(id: "ternopil", name: "Ternopil region", operatorName: "Ternopiloblenergo",
+    OutageRegion(id: "ternopil", name: loc("Ternopil region"), operatorName: loc("Ternopiloblenergo"),
                  schedule: yaroslav("Ternopiloblenerho.json"),
                  address: .poweron(base: url("https://api-poweron.toe.com.ua"), byAccounts: false),
                  lookupPage: url("https://poweron.toe.com.ua")),
-    OutageRegion(id: "zakarpattia", name: "Zakarpattia region", operatorName: "Zakarpattiaoblenergo",
+    OutageRegion(id: "zakarpattia", name: loc("Zakarpattia region"), operatorName: loc("Zakarpattiaoblenergo"),
                  schedule: yaroslav("Zakarpattiaoblenerho.json"),
                  address: .poweron(base: url("https://api-outage-zakarpat-energy.inneti.net"), byAccounts: false),
                  lookupPage: url("https://zakarpat.energy")),
-    OutageRegion(id: "ivano-frankivsk", name: "Ivano-Frankivsk region", operatorName: "Prykarpattiaoblenergo",
+    OutageRegion(id: "ivano-frankivsk", name: loc("Ivano-Frankivsk region"), operatorName: loc("Prykarpattiaoblenergo"),
                  schedule: yaroslav("Prykarpattiaoblenerho.json"), address: nil,
                  lookupPage: url("https://be-svitlo.oe.if.ua")),
-    OutageRegion(id: "zhytomyr", name: "Zhytomyr region", operatorName: "Zhytomyroblenergo",
+    OutageRegion(id: "zhytomyr", name: loc("Zhytomyr region"), operatorName: loc("Zhytomyroblenergo"),
                  schedule: yaroslav("Zhytomyroblenergo.json"), address: nil,
                  lookupPage: url("https://www.ztoe.com.ua/unhooking-search.php")),
-    OutageRegion(id: "khmelnytskyi", name: "Khmelnytskyi region", operatorName: "Khmelnytskoblenergo",
+    OutageRegion(id: "khmelnytskyi", name: loc("Khmelnytskyi region"), operatorName: loc("Khmelnytskoblenergo"),
                  schedule: yaroslav("Khmelnytskoblenerho.json"), address: nil,
                  lookupPage: url("https://hoe.com.ua/page/pogodinni-vidkljuchennja")),
-    OutageRegion(id: "rivne", name: "Rivne region", operatorName: "Rivneoblenergo",
+    OutageRegion(id: "rivne", name: loc("Rivne region"), operatorName: loc("Rivneoblenergo"),
                  schedule: yaroslav("Rivneoblenergo.json"), address: nil,
                  lookupPage: url("https://www.roe.vsei.ua/disconnections")),
-    OutageRegion(id: "zaporizhzhia", name: "Zaporizhzhia region", operatorName: "Zaporizhzhiaoblenergo",
+    OutageRegion(id: "zaporizhzhia", name: loc("Zaporizhzhia region"), operatorName: loc("Zaporizhzhiaoblenergo"),
                  schedule: yaroslav("Zaporizhzhiaoblenergo.json"), address: nil,
                  lookupPage: url("https://www.zoe.com.ua/outage/")),
-    OutageRegion(id: "kharkiv", name: "Kharkiv region", operatorName: "Kharkivoblenergo",
+    OutageRegion(id: "kharkiv", name: loc("Kharkiv region"), operatorName: loc("Kharkivoblenergo"),
                  schedule: yaroslav("Kharkivoblenerho.json"), address: nil,
                  lookupPage: url("https://www.oblenergo.kharkov.ua")),
-    OutageRegion(id: "chernihiv", name: "Chernihiv region", operatorName: "Chernihivoblenergo",
+    OutageRegion(id: "chernihiv", name: loc("Chernihiv region"), operatorName: loc("Chernihivoblenergo"),
                  schedule: yaroslav("Chernihivoblenergo.json"), address: nil,
                  lookupPage: url("https://www.energy.cn.ua")),
-    OutageRegion(id: "cherkasy", name: "Cherkasy region", operatorName: "Cherkasyoblenergo",
+    OutageRegion(id: "cherkasy", name: loc("Cherkasy region"), operatorName: loc("Cherkasyoblenergo"),
                  schedule: yaroslav("Cherkasyoblenergo.json"), address: nil,
                  lookupPage: url("https://www.cherkasyoblenergo.com")),
 ]
@@ -233,7 +233,7 @@ public func parseYasnoSchedule(_ data: Data) -> ScheduleFetch? {
     }
     let days = byDay.map { DaySchedule(day: $0.key, queues: $0.value) }.sorted { $0.day < $1.day }
     return ScheduleFetch(days: days, emergency: emergency
-        ? "The operator has switched to emergency outages; the schedule does not apply." : nil)
+        ? loc("The operator has switched to emergency outages; the schedule does not apply.") : nil)
 }
 
 // MARK: - Mykolaivoblenergo

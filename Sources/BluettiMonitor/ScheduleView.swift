@@ -121,33 +121,33 @@ struct ScheduleCard: View {
     /// The ring's centre: for today, how long until the power changes; for tomorrow, the day's total.
     private var ringCenter: RingCenter {
         if info.emergency != nil {
-            return RingCenter(symbol: "exclamationmark.triangle.fill", tint: .flowRed, value: "Emergency",
-                              caption: "the schedule may not apply")
+            return RingCenter(symbol: "exclamationmark.triangle.fill", tint: .flowRed, value: String(localized: "Emergency"),
+                              caption: String(localized: "the schedule may not apply"))
         }
         guard let slots else {
-            return RingCenter(symbol: "calendar", tint: .secondary, value: showTomorrow ? "Tomorrow" : "Today",
-                              caption: "not published yet")
+            return RingCenter(symbol: "calendar", tint: .secondary, value: showTomorrow ? String(localized: "Tomorrow") : String(localized: "Today"),
+                              caption: String(localized: "not published yet"))
         }
         if showTomorrow {
             let off = slots.filter { $0 != .on }.count * 30
-            return RingCenter(symbol: "calendar", tint: .secondary, value: off == 0 ? "No outages" : formatMinutes(off),
-                              caption: off == 0 ? "planned tomorrow" : "without power tomorrow")
+            return RingCenter(symbol: "calendar", tint: .secondary, value: off == 0 ? String(localized: "No outages") : formatMinutes(off),
+                              caption: off == 0 ? String(localized: "planned tomorrow") : String(localized: "without power tomorrow"))
         }
         let all = slots + (info.tomorrow ?? [])
         let i = Int(nowSlot)
-        guard i >= 0, i < all.count else { return RingCenter(symbol: "calendar", tint: .secondary, value: "Today", caption: "") }
+        guard i >= 0, i < all.count else { return RingCenter(symbol: "calendar", tint: .secondary, value: String(localized: "Today"), caption: "") }
         let on = all[i] == .on
         // Power: until the first slot that may be off. Outage: until power is surely back.
         let next = all.indices.first { $0 > i && (on ? all[$0] != .on : all[$0] == .on) }
         let symbol = on ? "bolt.fill" : "bolt.slash.fill"
         let tint: Color = on ? .flowGreen : .secondary
         guard let next else {
-            return RingCenter(symbol: symbol, tint: tint, value: on ? "Power on" : "Power off",
-                              caption: on ? "no more outages planned" : "until the end of the schedule")
+            return RingCenter(symbol: symbol, tint: tint, value: on ? String(localized: "Power on") : String(localized: "Power off"),
+                              caption: on ? String(localized: "no more outages planned") : String(localized: "until the end of the schedule"))
         }
         let minutes = Int(((Double(next) - nowSlot) * 30).rounded())
         return RingCenter(symbol: symbol, tint: tint, value: formatMinutes(minutes),
-                          caption: on ? "until the outage" : "until power is back")
+                          caption: on ? String(localized: "until the outage") : String(localized: "until power is back"))
     }
 
     private var shownDay: Date {
@@ -174,12 +174,14 @@ struct ScheduleCard: View {
     }
 
     private var summary: String {
-        guard let slots else { return showTomorrow ? "Tomorrow's schedule is not published yet" : "No schedule for today" }
+        guard let slots else {
+            return showTomorrow ? String(localized: "Tomorrow's schedule is not published yet") : String(localized: "No schedule for today")
+        }
         let off = slots.filter { $0 == .off }.count * 30
         let maybe = slots.filter { $0 == .maybe }.count * 30
-        if off + maybe == 0 { return "No outages planned" }
-        return maybe > 0 ? "Off \(formatMinutes(off)), up to \(formatMinutes(off + maybe))"
-                         : "Off \(formatMinutes(off))"
+        if off + maybe == 0 { return String(localized: "No outages planned") }
+        return maybe > 0 ? String(localized: "Off \(formatMinutes(off)), up to \(formatMinutes(off + maybe))")
+                         : String(localized: "Off \(formatMinutes(off))")
     }
 }
 
@@ -317,7 +319,7 @@ struct ScheduleStrips: View {
         .padding(.vertical, 2)
     }
 
-    private func row(_ label: String, _ slots: [Slot]?, now: Double?, selected: Bool, select: @escaping () -> Void) -> some View {
+    private func row(_ label: LocalizedStringKey, _ slots: [Slot]?, now: Double?, selected: Bool, select: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
                 Text(label).font(.callout.weight(selected ? .semibold : .regular))
@@ -374,11 +376,12 @@ struct ScheduleStrips: View {
         guard let slots else { return "" }
         let off = slots.filter { $0 == .off }.count * 30
         let maybe = slots.filter { $0 == .maybe }.count * 30
-        if off + maybe == 0 { return "no outages" }
-        return maybe > 0 ? "off \(formatMinutes(off))–\(formatMinutes(off + maybe))" : "off \(formatMinutes(off))"
+        if off + maybe == 0 { return String(localized: "no outages") }
+        return maybe > 0 ? String(localized: "off \(formatMinutes(off))–\(formatMinutes(off + maybe))")
+                         : String(localized: "off \(formatMinutes(off))")
     }
 
-    private func legend(_ color: Color, _ text: String) -> some View {
+    private func legend(_ color: Color, _ text: LocalizedStringKey) -> some View {
         HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 12, height: 12)
             Text(text).font(.caption).foregroundStyle(.secondary)
