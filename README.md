@@ -11,7 +11,7 @@ BLUETTI phone app does. No cloud, no account, no extra services. The macOS sibli
 
 🇺🇦 **[Українською](README.uk.md)**: this is the `ukraine` branch. It adds the planned outage
 schedule of Ukrainian grid operators; download it from the
-[Ukrainian release](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.1-ua).
+[Ukrainian release](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.2-ua).
 
 <p align="center">
   <img src="docs/screenshots/outages-ring.png" width="380" alt="Outages tab: 24-hour ring for queue 6.2, 2 h 25 min until the outage, next outage 16:30–20:00 and whether the battery lasts">

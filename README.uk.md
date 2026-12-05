@@ -9,7 +9,7 @@
 вибрано українську мову. Якщо система англійською, мову можна вибрати в самому застосунку:
 **Параметри → Загальні → Мова → Українська** (є також російська та ще 9 мов).
 
-**[Завантажити збірку для України](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.1-ua)** ·
+**[Завантажити збірку для України](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.2-ua)** ·
 [Встановлення](#встановлення) · [English](README.md)
 
 <p align="center">
@@ -85,7 +85,7 @@ Anker SOLIX, FOSSiBOT, ALLPOWERS, DJI Power, Jackery. Подробиці й сп
 ## Встановлення
 
 1. Завантажте `BluettiMonitor-<версія>-ua.zip` зі
-   [сторінки збірки](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.1-ua) і розпакуйте.
+   [сторінки збірки](https://github.com/boglab33/bluetti-mac/releases/tag/v1.3.2-ua) і розпакуйте.
    Працює на Mac з Apple silicon та Intel.
 2. Перетягніть **Bluetti Monitor.app** у «Програми» (`/Applications`).
 3. Відкрийте. Збірка не підписана сертифікатом Apple Developer ID, тож уперше macOS її не
