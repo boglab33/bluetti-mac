@@ -1,5 +1,5 @@
-// Settings window, in tabs: the power station (and its picture) and general
-// options (menu bar, login item).
+// Settings window, in tabs: the power station (and its picture), the outage
+// schedule, and general options (menu bar, login item).
 
 import AppKit
 import BluettiCore
@@ -10,6 +10,8 @@ struct SettingsView: View {
         TabView {
             StationSettings()
                 .tabItem { Label("Station", systemImage: "bolt.batteryblock") }
+            OutageSettings()
+                .tabItem { Label("Outages", systemImage: "calendar.badge.clock") }
             GeneralSettings()
                 .tabItem { Label("General", systemImage: "gearshape") }
         }
@@ -165,6 +167,188 @@ private struct StationSettings: View {
     }
 }
 
+private struct OutageSettings: View {
+    @EnvironmentObject var model: AppModel
+    @State private var findingAddress = false
+
+    var body: some View {
+        let region = model.region
+        Form {
+            Section {
+                Toggle(isOn: $model.outageEnabled) {
+                    Text("Planned outages")
+                    Text("Shows the schedule in the menu. The battery icon turns green if it lasts until the grid is back, yellow if it is close, red if it does not.")
+                }
+            }
+            Section {
+                Picker(selection: $model.outageRegionID) {
+                    ForEach(outageRegions) { Text($0.name).tag($0.id) }
+                } label: {
+                    Text("Region")
+                    Text(region.operatorName)
+                }
+                Picker("Your queue", selection: $model.outageQueue) {
+                    ForEach(queueChoices, id: \.self) { Text($0).tag($0) }
+                }
+                HStack {
+                    if region.address != nil {
+                        Button("Find by address…") { findingAddress = true }
+                    }
+                    Spacer()
+                    if let page = region.lookupPage {
+                        Link("Operator's site", destination: page).font(.callout)
+                    }
+                }
+                if model.outageEnabled {
+                    Text(model.scheduleStatus).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Schedule")
+            } footer: {
+                if let credit = region.attribution {
+                    Link(credit.text, destination: credit.url).font(.caption)
+                }
+            }
+            .disabled(!model.outageEnabled)
+        }
+        .formStyle(.grouped)
+        .frame(height: 400)
+        .sheet(isPresented: $findingAddress) {
+            if let source = region.address {
+                AddressLookupSheet(region: region, lookup: makeLookup(source)) { model.outageQueue = $0 }
+            }
+        }
+    }
+
+    /// What the operator publishes, plus the saved queue so the picker always has it.
+    private var queueChoices: [String] {
+        model.queues.contains(model.outageQueue) ? model.queues : sortQueues(model.queues + [model.outageQueue])
+    }
+}
+
+/// Picks the address step by step (city, street, house) and shows its queue.
+private struct AddressLookupSheet: View {
+    let region: OutageRegion
+    let lookup: AddressLookup
+    let onPick: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var chosen: [LookupItem] = []
+    @State private var query = ""
+    @State private var options: [LookupItem] = []
+    @State private var loading = false
+    @State private var message: String?
+    @State private var queue: String?
+
+    private struct Key: Equatable {
+        let chosen: [String]
+        let query: String
+    }
+
+    var body: some View {
+        let steps = lookup.steps
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Find your queue").font(.headline)
+            Text(region.operatorName).font(.caption).foregroundStyle(.secondary)
+
+            ForEach(Array(chosen.enumerated()), id: \.offset) { i, item in
+                HStack {
+                    Text(steps[i]).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
+                    Text(item.name).lineLimit(1)
+                    Spacer()
+                    Button("Change") { back(to: i) }.buttonStyle(.link)
+                }
+            }
+
+            if chosen.count < steps.count {
+                let step = chosen.count
+                TextField(steps[step], text: $query,
+                          prompt: Text(lookup.listsAll(step: step) ? "Filter" : "Start typing"))
+                    .textFieldStyle(.roundedBorder)
+                List(options) { item in
+                    Button { choose(item) } label: {
+                        Text(item.name).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .listStyle(.bordered)
+                .frame(height: 220)
+                .overlay {
+                    if loading {
+                        ProgressView().controlSize(.small)
+                    } else if options.isEmpty {
+                        Text(message ?? (query.isEmpty && !lookup.listsAll(step: step) ? "Type a few letters" : "Nothing found"))
+                            .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding()
+                    }
+                }
+            } else if loading {
+                HStack { ProgressView().controlSize(.small); Text("Looking up the queue…") }
+            } else if let queue {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Queue \(queue)").font(.title2.weight(.semibold))
+                    Spacer()
+                    Button("Use this queue") { onPick(queue); dismiss() }.keyboardShortcut(.defaultAction)
+                }
+            } else if let message {
+                Text(message).fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
+        .task(id: Key(chosen: chosen.map(\.id), query: query)) { await refresh() }
+    }
+
+    private func choose(_ item: LookupItem) {
+        chosen.append(item)
+        query = ""
+        options = []
+    }
+
+    private func back(to step: Int) {
+        chosen = Array(chosen.prefix(step))
+        query = ""
+        options = []
+        queue = nil
+    }
+
+    private func refresh() async {
+        message = nil
+        if chosen.count == lookup.steps.count {
+            loading = true
+            defer { loading = false }
+            do {
+                switch try await lookup.queue(chosen) {
+                case .success(let q): queue = q
+                case .failure(let m): queue = nil; message = m.text
+                }
+            } catch {
+                if !Task.isCancelled { message = error.localizedDescription }
+            }
+            return
+        }
+        let step = chosen.count
+        if !lookup.listsAll(step: step) {
+            // Searching as you type: wait for a pause.
+            try? await Task.sleep(for: .milliseconds(350))
+            if Task.isCancelled { return }
+        }
+        loading = true
+        do {
+            let found = try await lookup.options(step: step, chosen: chosen, query: query)
+            if !Task.isCancelled { options = found }
+        } catch {
+            if !Task.isCancelled { options = []; message = error.localizedDescription }
+        }
+        if !Task.isCancelled { loading = false }
+    }
+}
+
+/// The secret another brand's station needs, saved when editing ends.
 private struct SecretField: View {
     @EnvironmentObject var model: AppModel
     let kind: SecretKind

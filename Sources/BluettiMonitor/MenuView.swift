@@ -1,5 +1,5 @@
-// The menu bar window: power flow, history and outputs, with the connection
-// status and actions at the bottom.
+// The menu bar window: the station tab (power flow, history, outputs) and the
+// outage schedule tab, with the connection status and actions at the bottom.
 //
 // MenuBarExtra keeps the menu window alive while it is closed, and every
 // model change would rebuild and lay out the whole menu (chart included) for
@@ -16,20 +16,38 @@ struct MenuBarLabel: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        MenuBarLabelContent(symbol: model.batterySymbol, text: model.menuBarText).equatable()
+        MenuBarLabelContent(symbol: model.batterySymbol, text: model.menuBarText,
+                            verdict: model.iconVerdict).equatable()
     }
 }
 
-/// Redrawn only when the symbol or the text actually changes.
+/// Redrawn only when the symbol, the text or the colour actually changes.
 private struct MenuBarLabelContent: View, Equatable {
     let symbol: String
     let text: String
+    /// Colours the battery while an outage is on or ahead; nil: the usual monochrome icon.
+    let verdict: OutageVerdict?
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: symbol)
+            if let verdict, let image = coloredSymbol(symbol, verdict.nsColor) {
+                Image(nsImage: image)
+            } else {
+                Image(systemName: symbol)
+            }
             Text(text).monospacedDigit()
         }
+    }
+
+    /// The menu bar draws SwiftUI images as templates (one colour); a
+    /// non-template NSImage keeps its colour.
+    private func coloredSymbol(_ name: String, _ color: NSColor) -> NSImage? {
+        let config = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) else { return nil }
+        image.isTemplate = false
+        return image
     }
 }
 
@@ -43,6 +61,7 @@ struct MenuState: Equatable {
     var busy: Bool
     var animate: Bool
     var chart: ChartData
+    var outage: OutageInfo?
 }
 
 struct MenuView: View {
@@ -90,7 +109,8 @@ struct MenuView: View {
             busy: model.busy,
             animate: visible,
             chart: ChartData(points: model.history.points(range: model.chartRange, now: end),
-                             end: end, range: model.chartRange))
+                             end: end, range: model.chartRange),
+            outage: model.outageInfo)
     }
 }
 
@@ -107,16 +127,34 @@ private struct MenuContent: View, Equatable {
         VStack(alignment: .leading, spacing: 10) {
             topBar
             Divider()
-            stationTab
+            // Both tabs are laid out and the hidden one is transparent, so the
+            // menu keeps one height: the menu bar window grows with its content
+            // but does not shrink back.
+            ZStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 10) { stationTab }
+                    .opacity(tab == .station ? 1 : 0)
+                    .allowsHitTesting(tab == .station)
+                    .accessibilityHidden(tab != .station)
+                if let outage = state.outage {
+                    ScheduleCard(info: outage)
+                        .opacity(tab == .outages ? 1 : 0)
+                        .allowsHitTesting(tab == .outages)
+                        .accessibilityHidden(tab != .outages)
+                }
+            }
             Divider()
             footer
         }
         .padding(14)
         .frame(width: 380)
+        .onChange(of: state.outage == nil) { _, off in if off { tab = .station } }
     }
 
+    private enum MenuTab { case station, outages }
+    @State private var tab = MenuTab.station
+
     @ViewBuilder private var stationTab: some View {
-        PowerFlowView(reading: state.reading, stale: state.stale, animate: state.animate)
+        PowerFlowView(reading: state.reading, stale: state.stale, animate: state.animate && tab == .station)
         HistoryChartView(data: state.chart,
                          range: Binding(get: { state.chart.range }, set: { model.chartRange = $0 }))
         if let mode = state.reading?.acMode {
@@ -126,9 +164,22 @@ private struct MenuContent: View, Equatable {
         outputs
     }
 
+    /// The station's name, and the Station / Outages switch when the schedule is on.
     private var topBar: some View {
-        Text(state.title).font(.headline)
-            .frame(minHeight: 24)
+        HStack {
+            Text(state.title).font(.headline)
+            Spacer()
+            if state.outage != nil {
+                Picker("View", selection: $tab) {
+                    Text("Station").tag(MenuTab.station)
+                    Text("Outages").tag(MenuTab.outages)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+        }
+        .frame(minHeight: 24)
     }
 
     /// Connection state and age of the data on the left, actions on the right.

@@ -28,6 +28,22 @@ final class AppModel: ObservableObject {
     @Published var downloadPhoto: Bool { didSet { save("downloadPhoto", downloadPhoto); loadPicture() } }
     @Published var customImage: String { didSet { save("customImage", customImage); loadPicture() } }
     @Published var chartRange: Double { didSet { save("chartRange", chartRange) } }
+    /// Planned outage schedule: the region (see `outageRegions`) and the sub-queue to follow.
+    @Published var outageEnabled: Bool { didSet { save("outageEnabled", outageEnabled); restartSchedule() } }
+    @Published var outageRegionID: String {
+        didSet {
+            guard outageRegionID != oldValue else { return }
+            save("outageRegion", outageRegionID)
+            schedule = []
+            scheduleUpdated = nil
+            scheduleError = nil
+            scheduleEmergency = nil
+            loadSchedule()
+            restartSchedule()
+        }
+    }
+    @Published var outageQueue: String { didSet { save("outageQueue", outageQueue); updatePeriods() } }
+
     // MARK: State
 
     @Published private(set) var reading: Reading?
@@ -40,6 +56,13 @@ final class AppModel: ObservableObject {
     /// Ticks every 5 s while the menu is open, so "updated N s ago" and
     /// staleness stay current. Nothing shows it while the menu is closed.
     @Published private(set) var now = Date()
+    /// Downloaded days of the outage schedule (yesterday onwards).
+    @Published private(set) var schedule: [DaySchedule] = []
+    @Published private(set) var scheduleUpdated: Date?
+    @Published private(set) var scheduleError: String?
+    /// The operator's notice that emergency outages are in force (the schedule does not apply).
+    @Published private(set) var scheduleEmergency: String?
+
     /// Set by the menu window. Not published: the menu reads it, it does not
     /// need to redraw for it.
     var menuVisible = false {
@@ -54,10 +77,15 @@ final class AppModel: ObservableObject {
     /// What `loadPicture` last loaded (custom file / photo setting / model),
     /// so readings do not reload or re-download it every few seconds.
     private var pictureKey: String?
+    private var scheduleTask: Task<Void, Never>?
+    /// Outages of the chosen sub-queue, from `schedule`.
+    private var periods: [OffPeriod] = []
+
     private init() {
         let d = UserDefaults.standard
         d.register(defaults: ["interval": 3.0, "keepConnected": true, "showPower": true,
-                              "downloadPhoto": false, "chartRange": 3600.0])
+                              "downloadPhoto": false, "chartRange": 3600.0, "outageEnabled": false,
+                              "outageQueue": "1.1", "outageRegion": "poltava"])
         deviceID = d.string(forKey: "deviceID") ?? ""
         deviceModel = d.string(forKey: "deviceModel") ?? ""
         deviceName = d.string(forKey: "deviceName") ?? ""
@@ -70,11 +98,16 @@ final class AppModel: ObservableObject {
         downloadPhoto = d.bool(forKey: "downloadPhoto")
         customImage = d.string(forKey: "customImage") ?? ""
         chartRange = d.double(forKey: "chartRange")
+        outageEnabled = d.bool(forKey: "outageEnabled")
+        outageQueue = d.string(forKey: "outageQueue") ?? "1.1"
+        outageRegionID = d.string(forKey: "outageRegion") ?? "poltava"
 
         loadHistory()
         history.setDevice(deviceID)
         startMonitor()
         loadPicture()
+        loadSchedule()
+        restartSchedule()
         ticker = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(5), tolerance: .seconds(1))
@@ -256,6 +289,207 @@ final class AppModel: ObservableObject {
         }
         // Only while the grid is there: "0 V" during an outage tells nothing the icon does not.
         if showVoltage, let v = r.gridVoltage, v >= 1 { text += "  \(formatVoltage(v))" }
+        return text
+    }
+
+    // MARK: Outage schedule
+
+    private func restartSchedule() {
+        scheduleTask?.cancel()
+        scheduleTask = nil
+        guard outageEnabled else { return }
+        scheduleTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                guard let ok = await self?.fetchSchedule() else { return }
+                // Tomorrow's schedule usually appears in the evening, and changes
+                // are announced at short notice: check every 15 minutes.
+                try? await Task.sleep(for: .seconds(ok ? 15 * 60 : 3 * 60), tolerance: .seconds(30))
+            }
+        }
+    }
+
+    var region: OutageRegion {
+        outageRegion(outageRegionID) ?? outageRegion("poltava")!
+    }
+
+    /// The sub-queues the operator publishes, or the usual 1.1–6.2 before anything is loaded.
+    var queues: [String] {
+        let names = Set(schedule.flatMap(\.queues.keys))
+        return names.isEmpty ? outageQueues : sortQueues(names)
+    }
+
+    /// Today and (once published) tomorrow, Kyiv time. Keeps what it has when
+    /// offline (an outage may take the internet down too).
+    private func fetchSchedule() async -> Bool {
+        let region = self.region
+        let fetched: ScheduleFetch
+        do {
+            fetched = try await OutageFetcher.fetch(region)
+        } catch {
+            guard region.id == outageRegionID else { return true }
+            if scheduleError != error.localizedDescription { scheduleError = error.localizedDescription }
+            return false
+        }
+        // The region was changed while this was loading.
+        guard region.id == outageRegionID else { return true }
+        let cal = kyivCalendar
+        let today = cal.startOfDay(for: Date())
+        let yesterday = cal.date(byAdding: .day, value: -1, to: today) ?? today
+        let fresh = Set(fetched.days.map(\.day))
+        var days = schedule.filter { $0.day >= yesterday && !fresh.contains($0.day) }
+        days += fetched.days.filter { $0.day >= yesterday }
+        days.sort { $0.day < $1.day }
+        if scheduleEmergency != fetched.emergency { scheduleEmergency = fetched.emergency }
+        if days != schedule {
+            schedule = days
+            saveSchedule()
+        }
+        scheduleUpdated = Date()
+        if scheduleError != nil { scheduleError = nil }
+        updatePeriods()
+        return true
+    }
+
+    private func updatePeriods() {
+        periods = offPeriods(schedule, queue: outageQueue)
+        objectWillChange.send()
+    }
+
+    private var scheduleURL: URL {
+        historyURL.deletingLastPathComponent().appendingPathComponent("schedule-\(outageRegionID).json")
+    }
+
+    private func loadSchedule() {
+        guard let data = try? Data(contentsOf: scheduleURL),
+              let days = try? JSONDecoder().decode([DaySchedule].self, from: data) else { updatePeriods(); return }
+        schedule = days
+        updatePeriods()
+    }
+
+    private func saveSchedule() {
+        let url = scheduleURL
+        guard let data = try? JSONEncoder().encode(schedule) else { return }
+        Task.detached(priority: .utility) {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// Whether the battery lasts through the current or next outage of the chosen sub-queue.
+    var outageForecast: OutageForecast? {
+        guard outageEnabled, !schedule.isEmpty, !isStale, let r = reading, let soc = r.soc,
+              let cap = batteryCapacity(r.model) else { return nil }
+        let date = Date()
+        // Without a voltage reading, no AC input at all is taken as the grid being
+        // off only while the schedule says it is.
+        let gridOff: Bool
+        if let v = r.gridVoltage {
+            gridOff = v < 1
+        } else {
+            gridOff = (r.acIn ?? 0) < 1 && periods.contains { $0.start <= date && date < $0.latestEnd }
+        }
+        // The load changes a lot (a kettle, a fridge starting). During an outage
+        // the last 10 minutes show what is running now; hours ahead of one, the
+        // last hour says more than a recent spike.
+        return BluettiCore.outageForecast(periods: periods, now: date, gridOff: gridOff, soc: soc, capacityWh: cap,
+                                          outputW: averageOutput(r, minutes: gridOff ? 10 : 60), inputW: r.totalIn)
+    }
+
+    /// Colours the menu bar icon: during an outage, and in the last hour before
+    /// one, when there is still time to charge or cut the load. Earlier, the
+    /// forecast is only in the menu, so a charging battery does not look like a problem.
+    var iconVerdict: OutageVerdict? {
+        guard let f = outageForecast else { return nil }
+        if f.phase == .next, let p = f.period, p.start.timeIntervalSinceNow > 60 * 60 { return nil }
+        return f.verdict
+    }
+
+    private func averageOutput(_ r: Reading, minutes: Double) -> Double {
+        let since = Date().timeIntervalSince1970 - minutes * 60
+        var sum = 0.0, n = 0
+        for p in history.raw.reversed() {
+            if p.t < since { break }
+            sum += p.output
+            n += 1
+        }
+        return n > 0 ? sum / Double(n) : r.totalOut
+    }
+
+    /// The schedule card in the menu: the ring, what the schedule says and what it means for the battery.
+    var outageInfo: OutageInfo? {
+        guard outageEnabled else { return nil }
+        let date = Date()
+        let cal = kyivCalendar
+        let today = cal.startOfDay(for: date)
+        let tomorrow = cal.date(byAdding: .day, value: 1, to: today) ?? today
+        func slots(_ day: Date) -> [Slot]? {
+            guard let d = schedule.first(where: { $0.day == day }) else { return nil }
+            return d.queues.isEmpty ? Array(repeating: .on, count: 48) : d.queues[outageQueue]
+        }
+        var info = OutageInfo(title: "Queue \(outageQueue)", text: "", detail: nil, verdict: nil,
+                              today: slots(today), tomorrow: slots(tomorrow), dayStart: today, now: date,
+                              emergency: scheduleEmergency)
+        guard !schedule.isEmpty else {
+            info.text = scheduleError == nil ? "Loading the schedule…" : "No schedule"
+            info.detail = scheduleError
+            return info
+        }
+        guard let f = outageForecast else {
+            let next = nextOffPeriod(periods, now: date)
+            info.text = next.map { "Next outage \(span($0))" } ?? "No outages scheduled"
+            if reading == nil || isStale { info.detail = "No data from the station" }
+            return info
+        }
+        switch f.phase {
+        case .now: info.text = "Grid off until \(f.period.map { range($0.end, $0.latestEnd) } ?? "?")"
+        case .next: info.text = "Next outage \(f.period.map(span) ?? "?")"
+        case .unscheduled: info.text = "Grid off, not on the schedule"
+        }
+        let battery: String
+        if let m = f.runtime {
+            // While the grid is off, a clock time compares directly with "until 14:00".
+            battery = f.phase == .next
+                ? "From \(Int(f.startSoc.rounded())) % at \(f.period.map { clock($0.start) } ?? "?"): ~\(formatMinutes(m)) at \(formatPower(f.loadW))"
+                                       : "Battery until ~\(clock(date.addingTimeInterval(Double(m) * 60)))"
+        } else {
+            battery = "Battery is not running down"
+        }
+        let verdict: String
+        switch f.verdict {
+        case .enough: verdict = f.phase == .unscheduled ? "" : " · enough"
+        case .tight: verdict = f.phase == .unscheduled ? " · unknown when the grid is back" : " · cutting it close"
+        case .short: verdict = " · not enough"
+        }
+        info.detail = battery + verdict
+        info.verdict = f.verdict
+        return info
+    }
+
+    /// "16:30–20:00", with "tomorrow" when it is not today.
+    private func span(_ p: OffPeriod) -> String {
+        let day = kyivCalendar.isDate(p.start, inSameDayAs: Date()) ? "" : "tomorrow "
+        return day + range(p.start, p.latestEnd)
+    }
+
+    private func range(_ a: Date, _ b: Date) -> String {
+        a == b ? clock(a) : "\(clock(a))–\(clock(b))"
+    }
+
+    private func clock(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.timeZone = kyivTimeZone
+        f.dateFormat = "HH:mm"
+        return f.string(from: d)
+    }
+
+    var scheduleStatus: String {
+        if let scheduleError, scheduleUpdated == nil { return "Could not load: \(scheduleError)" }
+        guard let updated = scheduleUpdated else { return schedule.isEmpty ? "Not loaded yet" : "Saved earlier" }
+        let cal = kyivCalendar
+        let today = cal.startOfDay(for: Date())
+        let hasTomorrow = schedule.contains { $0.day > today }
+        var text = "Updated \(clock(updated)) · " + (hasTomorrow ? "today and tomorrow" : "tomorrow is not published yet")
+        if let scheduleError { text += " · last try failed: \(scheduleError)" }
         return text
     }
 
