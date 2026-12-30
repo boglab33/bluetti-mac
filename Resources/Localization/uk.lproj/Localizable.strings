@@ -13,7 +13,6 @@
 "%lld h ago" = "%lld год тому";
 "Not connected" = "Не підключено";
 "%@ · last data %@" = "%@ · останні дані %@";
-"+%lld −%lld W" = "+%lld −%lld Вт";
 "Could not change “Launch at login”: %@" = "Не вдалося змінити «Запускати під час входу»: %@";
 
 /* Bluetooth.swift */
@@ -133,7 +132,14 @@
 "Sign in" = "Увійти";
 "Menu bar" = "Смуга меню";
 "Show power" = "Показувати потужність";
+"Input while charging, output otherwise, e.g. 450 W" = "Вхід під час заряджання, інакше вихід, напр. 450 Вт";
+"+%lld −%lld W" = "+%lld −%lld Вт";
 "Total input and output next to the battery level, e.g. +1650 −450 W" = "Сумарні вхід і вихід поруч із рівнем заряду, напр. +1650 −450 Вт";
+"Icon style" = "Стиль значка";
+"Stack" = "Стос";
+"Ring" = "Кільце";
+"Compact" = "Компактний";
+"Classic" = "Класичний";
 "Show grid voltage" = "Показувати напругу мережі";
 "e.g. 229 V, while the grid is on. Not every model reports it." = "напр. 229 В, поки є мережа. Не всі моделі її передають.";
 "Launch at login" = "Запускати під час входу";

@@ -13,7 +13,6 @@
 "%lld h ago" = "%lld h fa";
 "Not connected" = "Non connesso";
 "%@ · last data %@" = "%@ · ultimi dati %@";
-"+%lld −%lld W" = "+%lld −%lld W";
 "Could not change “Launch at login”: %@" = "Impossibile modificare “Apri al login”: %@";
 
 /* Bluetooth.swift */
@@ -133,7 +132,14 @@
 "Sign in" = "Accedi";
 "Menu bar" = "Barra dei menu";
 "Show power" = "Mostra potenza";
+"Input while charging, output otherwise, e.g. 450 W" = "Ingresso durante la ricarica, altrimenti uscita, ad es. 450 W";
+"+%lld −%lld W" = "+%lld −%lld W";
 "Total input and output next to the battery level, e.g. +1650 −450 W" = "Ingresso e uscita totali accanto al livello della batteria, ad es. +1650 −450 W";
+"Icon style" = "Stile icona";
+"Stack" = "Pila";
+"Ring" = "Anello";
+"Compact" = "Compatto";
+"Classic" = "Classico";
 "Show grid voltage" = "Mostra tensione di rete";
 "e.g. 229 V, while the grid is on. Not every model reports it." = "ad es. 229 V, quando la rete è presente. Non tutti i modelli la riportano.";
 "Launch at login" = "Apri al login";

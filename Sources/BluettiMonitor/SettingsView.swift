@@ -245,9 +245,18 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section("Menu bar") {
+                Picker("Icon style", selection: $model.menuBarStyle) {
+                    ForEach(MenuBarStyle.allCases, id: \.self) { style in
+                        Text(style.displayName).tag(style)
+                    }
+                }
                 Toggle(isOn: $model.showPower) {
                     Text("Show power")
-                    Text("Total input and output next to the battery level, e.g. +1650 −450 W")
+                    if model.menuBarStyle != .classic {
+                        Text("Input while charging, output otherwise, e.g. 450 W")
+                    } else {
+                        Text("Total input and output next to the battery level, e.g. +1650 −450 W")
+                    }
                 }
                 Toggle(isOn: $model.showVoltage) {
                     Text("Show grid voltage")
