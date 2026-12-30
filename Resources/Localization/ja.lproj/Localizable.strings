@@ -13,7 +13,6 @@
 "%lld h ago" = "%lld時間前";
 "Not connected" = "未接続";
 "%@ · last data %@" = "%@ · 最終データ: %@";
-"+%lld −%lld W" = "+%lld −%lld W";
 "Could not change “Launch at login”: %@" = "「ログイン時に開く」を変更できませんでした: %@";
 
 /* Bluetooth.swift */
@@ -133,7 +132,14 @@
 "Sign in" = "サインイン";
 "Menu bar" = "メニューバー";
 "Show power" = "電力を表示";
+"Input while charging, output otherwise, e.g. 450 W" = "充電中は入力、それ以外は出力(例: 450 W)";
+"+%lld −%lld W" = "+%lld −%lld W";
 "Total input and output next to the battery level, e.g. +1650 −450 W" = "バッテリー残量の横に入出力の合計を表示します(例: +1650 −450 W)";
+"Icon style" = "アイコンのスタイル";
+"Stack" = "スタック";
+"Ring" = "リング";
+"Compact" = "コンパクト";
+"Classic" = "クラシック";
 "Show grid voltage" = "商用電源の電圧を表示";
 "e.g. 229 V, while the grid is on. Not every model reports it." = "例: 229 V(商用電源がオンの間)。すべての機種が対応しているわけではありません。";
 "Launch at login" = "ログイン時に開く";

@@ -16,19 +16,50 @@ struct MenuBarLabel: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        MenuBarLabelContent(symbol: model.batterySymbol, text: model.menuBarText).equatable()
+        switch model.menuBarStyle {
+        case .stack, .ring:
+            if let style = model.menuBarStyle.iconStyle, let state = model.batteryIconState {
+                // These styles have no room for the voltage, so it stays text when enabled.
+                MenuBarLabelContent(icon: .rendered(state, style), text: model.menuBarVoltage ?? "").equatable()
+            } else {
+                // No reading yet: an empty battery rather than a made-up level.
+                MenuBarLabelContent(icon: .drawn(soc: nil, state: .idle, power: nil, voltage: nil), text: "")
+                    .equatable()
+            }
+        case .compact:
+            MenuBarLabelContent(icon: .drawn(soc: model.menuBarSoc, state: model.batteryState,
+                                             power: model.menuBarPower, voltage: model.menuBarVoltage),
+                                text: "").equatable()
+        case .classic:
+            MenuBarLabelContent(icon: .symbol(model.batterySymbol), text: model.menuBarText).equatable()
+        }
     }
 }
 
-/// Redrawn only when the symbol or the text actually changes.
+/// Redrawn only when the icon or the text actually changes.
 private struct MenuBarLabelContent: View, Equatable {
-    let symbol: String
+    enum Icon: Equatable {
+        case drawn(soc: Int?, state: BatteryState, power: String?, voltage: String?)
+        case rendered(BatteryIconState, BatteryIconStyle)
+        case symbol(String)
+    }
+
+    let icon: Icon
     let text: String
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: symbol)
-            Text(text).monospacedDigit()
+            switch icon {
+            case let .drawn(soc, state, power, voltage):
+                Image(nsImage: BatteryIcon.image(soc: soc, state: state, power: power, voltage: voltage))
+            case let .rendered(state, style):
+                Image(nsImage: BatteryIconRenderer.image(for: state, style: style))
+                    .accessibilityLabel(BatteryIconRenderer.accessibilityLabel(for: state))
+            case let .symbol(name): Image(systemName: name)
+            }
+            if !text.isEmpty {
+                Text(text).monospacedDigit()
+            }
         }
     }
 }
@@ -144,8 +175,8 @@ private struct MenuContent: View, Equatable {
             Spacer(minLength: 8)
             iconButton("arrow.clockwise", help: "Refresh now") { model.refresh() }
             iconButton("gearshape", help: "Settings…") {
-                NSApp.activate(ignoringOtherApps: true)
                 openSettings()
+                bringSettingsToFront()
             }
             iconButton("power", help: "Quit Bluetti Monitor") { NSApp.terminate(nil) }
         }
@@ -217,4 +248,22 @@ private struct MenuContent: View, Equatable {
         NSApp.activate(ignoringOtherApps: true)
         return alert.runModal() == .alertFirstButtonReturn
     }
+}
+
+/// A menu bar app (LSUIElement) is not active when its menu is clicked, so
+/// `openSettings()` alone opens the window behind the frontmost app. Activate
+/// once the window exists and raise it explicitly; it can appear a run loop
+/// later, hence the retries.
+@MainActor
+func bringSettingsToFront(attempt: Int = 0) {
+    let window = NSApp.windows.first { $0.identifier?.rawValue.contains("Settings") == true && $0.isVisible }
+    guard let window else {
+        if attempt < 10 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { bringSettingsToFront(attempt: attempt + 1) }
+        }
+        return
+    }
+    NSApp.activate()
+    window.makeKeyAndOrderFront(nil)
+    window.orderFrontRegardless()
 }

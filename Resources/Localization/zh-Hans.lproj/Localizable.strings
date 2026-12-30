@@ -13,7 +13,6 @@
 "%lld h ago" = "%lld小时前";
 "Not connected" = "未连接";
 "%@ · last data %@" = "%@ · 最后数据：%@";
-"+%lld −%lld W" = "+%lld −%lld W";
 "Could not change “Launch at login”: %@" = "无法更改“登录时启动”：%@";
 
 /* Bluetooth.swift */
@@ -133,7 +132,14 @@
 "Sign in" = "登录";
 "Menu bar" = "菜单栏";
 "Show power" = "显示功率";
+"Input while charging, output otherwise, e.g. 450 W" = "充电时显示输入，否则显示输出，例如 450 W";
+"+%lld −%lld W" = "+%lld −%lld W";
 "Total input and output next to the battery level, e.g. +1650 −450 W" = "在电量旁显示总输入和总输出，例如 +1650 −450 W";
+"Icon style" = "图标样式";
+"Stack" = "堆叠";
+"Ring" = "圆环";
+"Compact" = "紧凑";
+"Classic" = "经典";
 "Show grid voltage" = "显示市电电压";
 "e.g. 229 V, while the grid is on. Not every model reports it." = "例如 229 V（市电接通时）。并非所有型号都提供此数据。";
 "Launch at login" = "登录时启动";

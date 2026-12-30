@@ -23,6 +23,7 @@ final class AppModel: ObservableObject {
     @Published var secrets: [String: String] { didSet { save("secrets", secrets); scheduleRestart() } }
     @Published var interval: Double { didSet { save("interval", interval); scheduleRestart() } }
     @Published var keepConnected: Bool { didSet { save("keepConnected", keepConnected); scheduleRestart() } }
+    @Published var menuBarStyle: MenuBarStyle { didSet { save("menuBarStyle", menuBarStyle.rawValue) } }
     @Published var showPower: Bool { didSet { save("showPower", showPower) } }
     @Published var showVoltage: Bool { didSet { save("showVoltage", showVoltage) } }
     @Published var downloadPhoto: Bool { didSet { save("downloadPhoto", downloadPhoto); loadPicture() } }
@@ -56,7 +57,7 @@ final class AppModel: ObservableObject {
     private var pictureKey: String?
     private init() {
         let d = UserDefaults.standard
-        d.register(defaults: ["interval": 3.0, "keepConnected": true, "showPower": true,
+        d.register(defaults: ["interval": 3.0, "keepConnected": true, "menuBarStyle": MenuBarStyle.compact.rawValue, "showPower": false,
                               "downloadPhoto": false, "chartRange": 3600.0])
         deviceID = d.string(forKey: "deviceID") ?? ""
         deviceModel = d.string(forKey: "deviceModel") ?? ""
@@ -65,6 +66,7 @@ final class AppModel: ObservableObject {
         secrets = d.dictionary(forKey: "secrets") as? [String: String] ?? [:]
         interval = d.double(forKey: "interval")
         keepConnected = d.bool(forKey: "keepConnected")
+        menuBarStyle = d.string(forKey: "menuBarStyle").flatMap(MenuBarStyle.init(rawValue:)) ?? .compact
         showPower = d.bool(forKey: "showPower")
         showVoltage = d.bool(forKey: "showVoltage")
         downloadPhoto = d.bool(forKey: "downloadPhoto")
@@ -238,7 +240,20 @@ final class AppModel: ObservableObject {
         return String(localized: "\(Int((s / 3600).rounded())) h ago")
     }
 
-    /// SF Symbol for the menu bar.
+    /// What the battery is doing, for the menu bar icon. Same 30 W dead band as
+    /// the ETA: smaller differences are noise or passthrough.
+    var batteryState: BatteryState {
+        guard let r = reading else { return .idle }
+        if case .toFull = r.eta { return .charging }
+        let net = r.totalIn - r.totalOut
+        if net > 30 && (r.soc ?? 0) < 100 { return .charging }
+        if net < -30 { return .discharging }
+        return r.totalIn > 0 ? .onGrid : .idle
+    }
+
+    var menuBarSoc: Int? { reading?.soc.map { Int($0.rounded()) } }
+
+    /// SF Symbol for the classic menu bar icon.
     var batterySymbol: String {
         guard let soc = reading?.soc else { return "battery.0percent" }
         if case .toFull = reading?.eta { return "battery.100percent.bolt" }
@@ -251,7 +266,10 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Text after the classic menu bar icon: the battery level, then total
+    /// input and output. The drawn styles put their figures into the icon.
     var menuBarText: String {
+        guard menuBarStyle == .classic else { return "" }
         guard let r = reading, let soc = r.soc else { return "—" }
         var text = "\(Int(soc))%"
         if showPower && (r.totalIn > 0 || r.totalOut > 0) {
@@ -260,6 +278,34 @@ final class AppModel: ObservableObject {
         // Only while the grid is there: "0 V" during an outage tells nothing the icon does not.
         if showVoltage, let v = r.gridVoltage, v >= 1 { text += "  \(formatVoltage(v))" }
         return text
+    }
+
+    /// Power figure in the compact icon: what comes in while charging, what goes out otherwise.
+    var menuBarPower: String? {
+        guard showPower, let r = reading else { return nil }
+        let watts = batteryState == .charging ? r.totalIn : r.totalOut
+        return watts > 0 ? formatPower(watts) : nil
+    }
+
+    /// What the Stack and Ring icons show, or nil before the first reading. No station
+    /// reports a charge limit, so the limit notches stay off.
+    var batteryIconState: BatteryIconState? {
+        guard let soc = menuBarSoc, let r = reading else { return nil }
+        let direction: BatteryIconState.Direction = switch batteryState {
+        case .charging: .charging
+        case .discharging: .discharging
+        case .onGrid: .holding
+        // No input and a load under the noise band: still losing charge, slowly.
+        case .idle: r.totalOut > 0 ? .discharging : .holding
+        }
+        let watts = showPower ? (batteryState == .charging ? r.totalIn : r.totalOut) : 0
+        return BatteryIconState(level: soc, limit: nil, direction: direction, watts: watts > 0 ? watts : nil)
+    }
+
+    /// Grid voltage in the compact icon, only while the grid is there.
+    var menuBarVoltage: String? {
+        guard showVoltage, let v = reading?.gridVoltage, v >= 1 else { return nil }
+        return formatVoltage(v)
     }
 
     // MARK: Picture
